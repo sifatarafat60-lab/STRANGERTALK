@@ -262,6 +262,51 @@ html,body{overscroll-behavior:none}button,summary{-webkit-user-select:none;user-
 body.away *{animation-play-state:paused!important}
 .dots{grid-template-columns:repeat(7,minmax(0,36px));gap:8px;width:100%;max-width:300px}.dot{width:100%;height:auto;aspect-ratio:1;padding:0}
 @media (max-width:700px){.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:#131315}.light .glass{background:#fff}.tabs button{min-height:38px}.acts button{min-height:36px}}
+/* chat rhythm */
+.col.dm{gap:3px}
+.col.dm .row{gap:8px;line-height:1.45;flex:none}
+.col.dm .row.start{margin-top:11px}
+.col.dm .row.me,.col.dm .row:not(.me)>div{padding:8px 14px;border-radius:19px}
+.col.dm .row.me:not(.more-below){border-bottom-right-radius:6px}
+.col.dm .row:not(.me):not(.more-below)>div{border-bottom-left-radius:6px}
+.col.dm .row.more-below>.av{visibility:hidden}
+.col.dm .rx{position:relative;z-index:1;margin:-8px 0 0 48px;padding:1px 7px;font-size:13px;line-height:19px;border-radius:99px;background:#1f1f23;border:1px solid var(--line)}
+.col.dm .rx.mine{margin:-8px 10px 0 0}.light .col.dm .rx{background:#fff}
+.col.dm .seen{margin:0 4px;line-height:16px}
+.col.dm .typing{margin:6px 0 0 36px}
+.col.dm .gone{margin-top:12px}.col.dm .gone.alone{margin:auto}
+.col.dm .acts{margin:4px 0 2px 36px;gap:4px;max-width:calc(100% - 36px);align-self:flex-start}
+.col.dm .acts.mine{margin-left:0;align-self:flex-end;justify-content:flex-end}
+.acts .br{flex-basis:100%;height:0}
+.acts .emo{width:36px;height:36px;padding:0}
+.col.dm>.empty{margin:auto}
+/* header, composer, reply bar */
+.panel>header{min-height:60px;padding:10px 14px;gap:10px}
+.dock form{border-radius:28px;align-items:flex-end;padding:6px}
+textarea{line-height:22px;max-height:120px;padding:10px 10px;scrollbar-width:none}
+.replying{padding:2px 6px 2px 16px;width:100%}
+/* lists */
+.card>span:first-child:not(.av){flex:1;min-width:0}
+.card>span:first-child:not(.av) small{overflow-wrap:break-word}
+.card .pair{flex:none;flex-wrap:nowrap}.card .pair .chip{padding:7px 13px}
+.cards .label{padding:4px 6px 0}
+.col.friends>.cards,.col.settings>.cards{margin-top:4px}
+/* profile */
+.profile{width:100%;max-width:340px;margin:auto;display:flex;flex-direction:column;gap:14px}
+.sec{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 12px;border:1px solid var(--line);border-radius:26px;background:rgba(255,255,255,.015)}
+.sec .field{max-width:none}
+.gender{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}.gender .chip{padding:9px 4px;white-space:nowrap;font-size:14px}
+.sec .go{max-width:none;margin:0;flex:none}
+.hint{font-size:12px;color:var(--mute);text-align:center;line-height:1.4}
+.preview .pf{width:112px;height:112px}
+.tabs{width:100%;justify-content:safe center}.tabs button{flex:none}
+@media (max-width:360px){.app{padding:6px}#log{padding-left:12px;padding-right:12px}.sec{padding:14px 8px}.tabs button{padding:5px 8px}.card{padding:12px 14px;gap:10px}.card .pair .chip{padding:6px 10px;font-size:14px}}
+/* phones */
+@media (max-width:700px){.col.dm{gap:3px}#log{padding:10px 14px 14px}}
+/* PC */
+@media (min-width:701px){aside{padding:16px 12px}.item{padding:11px 16px}
+.dock,.replying{width:100%;max-width:720px;margin-left:auto;margin-right:auto}}
+@media (min-width:900px){.col>.profile{max-width:700px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 </style></head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -469,6 +514,8 @@ useEffect(()=>{if(status!=="on")return;others.forEach(id=>{if(!isFriend(id)&&has
 const line=(m,from)=>({from,t:str(m&&m.t,2000),at:Number(m&&m.at)||0,r:str(m&&m.r,120)});
 const msgs=peer?[...arr(me.dm?.[peer]).map(m=>line(m,uid)),...arr(people[peer]?.dm?.[uid]).map(m=>line(m,peer))].filter(m=>m.at>(me.ended?.[peer]||0)).sort((a,b)=>a.at-b.at):[];
 useEffect(()=>{const el=log.current;if(el)el.scrollTop=tab==="dm"?el.scrollHeight:0},[tab,peer,msgs.length,msgs[msgs.length-1]?.at]);
+useEffect(()=>{const t=document.querySelector("textarea");if(t){t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px"}},[text,tab,peer]);
+useEffect(()=>{const fit=()=>{const el=log.current;if(el&&tab==="dm"&&el.scrollHeight-el.scrollTop-el.clientHeight<400)el.scrollTop=el.scrollHeight};addEventListener("resize",fit);return()=>removeEventListener("resize",fit)},[tab]);
 const theirs=people[peer]?.x?.[uid],ours=me.x?.[peer],[typing,setTyping]=useState(false);
 const extra=(p,add)=>({...mine.current.x,[p]:{...mine.current.x?.[p],...add}});
 useEffect(()=>{setTyping(false);if(!theirs?.ty||Math.abs(Date.now()-theirs.ty)>60000)return;setTyping(true);const t=setTimeout(()=>setTyping(false),4000);return()=>clearTimeout(t)},[peer,theirs?.ty]);
@@ -491,10 +538,10 @@ const card=(title,desc,onClick,end="›")=>h("button",{className:"card",onClick}
 const sw=on=>h("span",{className:"sw"+(on?" on":"")});
 const person=(id,end)=>h("div",{className:"card",key:id},h("span",null,nm(id),h("small",null,sex(id)||(isFriend(id)?"Friend":"Identity hidden"))),h("span",{className:"pair"},end));
 function bubble(m,i){const own=m.from===uid,k=m.from+m.at+"-"+i,act=(l,f)=>h("button",{onClick:()=>{f();setSel(null)}},l);
-return h(React.Fragment,{key:k},h("div",{className:"row tap"+(own?" me":""),tabIndex:0,onClick:()=>setSel(sel===k?null:k)},!own&&face(peer,people[peer]?.av),h("div",null,m.r&&h("span",{className:"quote"},m.r),m.t)),
+return h(React.Fragment,{key:k},h("div",{className:"row tap"+(own?" me":"")+(msgs[i-1]?.from!==m.from?" start":"")+(msgs[i+1]?.from===m.from?" more-below":""),tabIndex:0,onClick:()=>setSel(sel===k?null:k)},!own&&face(peer,people[peer]?.av),h("div",null,m.r&&h("span",{className:"quote"},m.r),m.t)),
 (ours?.rx?.[m.from+"_"+m.at]||theirs?.rx?.[m.from+"_"+m.at])&&h("div",{key:[ours,theirs].map(o=>str(o?.rx?.[m.from+"_"+m.at],4)).join(""),className:"rx"+(own?" mine":"")},[ours,theirs].map(o=>str(o?.rx?.[m.from+"_"+m.at],4)).join("")),
 own&&lastOut&&m.at===lastOut.at&&theirs?.sn>=m.at&&h("small",{className:"seen"},"Seen"),
-sel===k&&h("div",{className:"acts"+(own?" mine":"")},["❤️","😂","🔥","👍","😮","🥺"].map((e,n)=>h("button",{key:e,className:"emo",style:{animationDelay:n*28+"ms"},"aria-label":"React "+e,onClick:ev=>{if(ours?.rx?.[m.from+"_"+m.at]!==e)burst(ev,e);react(m,e);setSel(null)}},e)),act("Reply",()=>setReply(m.t.slice(0,120))),act("Copy",()=>navigator.clipboard.writeText(m.t).then(()=>setNote("Copied"),()=>setNote("Could not copy"))),own&&act("Delete",()=>save({dm:{...mine.current.dm,[peer]:arr(mine.current.dm?.[peer]).filter(x=>x.at!==m.at)}}))))}
+sel===k&&h("div",{className:"acts"+(own?" mine":""),ref:el=>el&&el.scrollIntoView({block:"nearest"})},["❤️","😂","🔥","👍","😮","🥺"].map((e,n)=>h("button",{key:e,className:"emo",style:{animationDelay:n*28+"ms"},"aria-label":"React "+e,onClick:ev=>{if(ours?.rx?.[m.from+"_"+m.at]!==e)burst(ev,e);react(m,e);setSel(null)}},e)),h("i",{key:"br",className:"br"}),act("Reply",()=>setReply(m.t.slice(0,120))),act("Copy",()=>navigator.clipboard.writeText(m.t).then(()=>setNote("Copied"),()=>setNote("Could not copy"))),own&&act("Delete",()=>save({dm:{...mine.current.dm,[peer]:arr(mine.current.dm?.[peer]).filter(x=>x.at!==m.at)}}))))}
 const active=1+Object.keys(people).filter(id=>id!==uid&&Math.abs(Date.now()-(people[id].on||0))<270000).length;
 const titles={home:"Home",stranger:"Stranger",friends:"Friends",profile:"Profile",settings:"Settings",dm:peer?nm(peer):""};
 const info=note||{load:"Connecting…",slow:"Still connecting…",error:"Could not connect. Reopen the page.",local:"Offline. Check your internet and reload.",on:tab==="dm"&&isFriend(peer)?sex(peer)||"Friend":tab==="dm"||tab==="stranger"?active+" active now":""}[status];
@@ -512,15 +559,17 @@ if(tab==="friends")body=h("div",{className:"cards"},requests.length>0&&h("div",{
 h("div",{className:"label"},"Your friends"),!friends.length&&card("No friends yet","Meet a stranger and send a request",()=>go("stranger")),friends.map(id=>person(id,[chip("Chat",()=>go("dm",id)),chip("Remove",()=>save({f:arr(mine.current.f).filter(x=>x!==id)}))])));
 const form=draft||{name:prof?.name||"",gender:prof?.gender||""};
 const mineLook=look(uid,me.av),cat=group||GROUPS.find(g=>g[1].some(x=>x[0]===mineLook.s))[0],setAv=p=>save({av:{...look(uid,mine.current.av),...p}});
-if(tab==="profile")body=h("div",{className:"stack"},h("div",{className:"preview"},face(uid,me.av,true)),
-h("div",{className:"tabs",role:"group","aria-label":"Avatar category"},GROUPS.map(([g])=>h("button",{key:g,type:"button","aria-pressed":cat===g,onClick:()=>setGroup(g)},g))),
+if(tab==="profile")body=h("div",{className:"profile"},
+h("section",{className:"sec"},h("div",{className:"preview"},face(uid,me.av,true)),
+h("div",{className:"tabs",role:"group","aria-label":"Avatar category"},GROUPS.map(([g])=>h("button",{key:g,type:"button","aria-pressed":cat===g,onClick:e=>{setGroup(g);e.currentTarget.scrollIntoView({block:"nearest",inline:"center"})}},g))),
 h("div",{className:"picks",key:cat},GROUPS.find(g=>g[0]===cat)[1].map(([k,l])=>h("button",{key:k,type:"button",className:"pick","aria-pressed":mineLook.s===k,disabled:!ready,onClick:()=>setAv({s:k})},face(uid,{...mineLook,s:k,spin:mineLook.s===k&&mineLook.spin}),h("small",null,l)))),
 h("div",{className:"dots"},TINTS.map(([l,x,y,z],i)=>h("button",{key:l,type:"button",className:"dot","aria-label":l,title:l,"aria-pressed":mineLook.c===i,disabled:!ready,style:{background:"linear-gradient(135deg,"+z+","+x+" 45%,"+y+")"},onClick:()=>setAv({c:i})}))),
 chip(mineLook.spin?"Motion on":"Motion off",()=>setAv({spin:!mineLook.spin}),!ready),
-h("small",{className:"label"},"Strangers see this look."),h("input",{className:"field",value:form.name,maxLength:30,placeholder:"Your name","aria-label":"Your name",onChange:e=>setDraft({...form,name:e.target.value})}),
-h("div",{className:"chips"},["Male","Female","Not saying"].map(g=>h("button",{key:g,className:"chip","aria-pressed":form.gender===g,onClick:()=>setDraft({...form,gender:g})},g))),
-chip("Save profile",()=>{const p={name:form.name.trim(),gender:form.gender};(db.current?db.current.doc("data/users/"+uid+"/profile").set(p):Promise.resolve()).then(()=>{setProf(p);setDraft(null);setNote("Profile saved")},()=>setNote("Not saved. Check your access."))},!prof||!draft),
-h("small",{className:"label"},"Shown only to friends."));
+h("small",{className:"hint"},"Strangers see this look.")),
+h("section",{className:"sec"},h("input",{className:"field",value:form.name,maxLength:30,placeholder:"Your name","aria-label":"Your name",onChange:e=>setDraft({...form,name:e.target.value})}),
+h("div",{className:"gender",role:"group","aria-label":"Gender"},["Male","Female","Not saying"].map(g=>h("button",{key:g,type:"button",className:"chip","aria-pressed":form.gender===g,onClick:()=>setDraft({...form,gender:g})},g))),
+h("button",{type:"button",className:"go",disabled:!prof||!draft,onClick:()=>{const p={name:form.name.trim(),gender:form.gender};(db.current?db.current.doc("data/users/"+uid+"/profile").set(p):Promise.resolve()).then(()=>{setProf(p);setDraft(null);setNote("Profile saved")},()=>setNote("Not saved. Check your access."))}},"Save profile"),
+h("small",{className:"hint"},"Name and gender are shown only to friends.")));
 if(tab==="settings")body=h("div",{className:"cards"},card("Dark mode","Easier on the eyes at night",()=>setMode(mode==="light"?"dark":"light"),sw(mode==="dark")),
 card("Press Enter to send",enter?"Shift + Enter makes a new line":"Use the arrow button",()=>{put("lc-enter",!enter);setEnter(!enter)},sw(enter)),
 card("Sounds",sound?"On":"Off",()=>{put("lc-sound",!sound);setSound(!sound)},sw(sound)),
@@ -539,7 +588,7 @@ tab==="dm"&&h("details",{className:"more",key:peer},h("summary",{className:"chip
 !isFriend(peer)&&chip("End chat",()=>leave(false)),!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),
 !isFriend(peer)&&chip("Report",()=>{Promise.resolve(window.report?.(peer,msgs.slice(-20).map(m=>({from:m.from,t:m.t})))).then(()=>{save({block:[...arr(mine.current.block),peer]});go("stranger");setNote("Reported and blocked")},()=>setNote("Could not send the report"))}),
 chip("Block",()=>{save({block:[...arr(mine.current.block),peer],f:arr(mine.current.f).filter(x=>x!==peer)});go("stranger");setNote("Blocked")})))),
-h("div",{id:"log",ref:log,onScroll:wave},h("div",{className:"col",key:tab+peer},body))),
+h("div",{id:"log",ref:log,onScroll:wave},h("div",{className:"col "+tab,key:tab+peer},body))),
 tab==="dm"&&reply&&h("div",{className:"replying glass"},h("span",null,"Replying to: "+reply),btn("Cancel reply","",()=>setReply(""),"×")),
 tab==="dm"&&ask&&h("div",{className:"pop",onClick:e=>{if(e.target===e.currentTarget)setAsk(false)}},h("div",{className:"glass",role:"alertdialog","aria-modal":true,"aria-label":"Skip this person?"},
 h("h2",null,"Skip this person?"),h("p",null,"This chat will be deleted and we will look for someone new."),
@@ -547,7 +596,7 @@ h("button",{type:"button",className:"go",onClick:()=>leave(true)},"Yes, next"),h
 tab==="dm"&&h("div",{className:"dock"},!isFriend(peer)&&h("button",{type:"button",className:"chip glass next",onClick:()=>gone?leave(true):setAsk(true)},"Next"),h("form",{className:"glass",onSubmit:e=>{e.preventDefault();send()}},
 h("textarea",{rows:1,value:text,maxLength:2000,placeholder:"Message","aria-label":"Message",onChange:e=>typed(e.target.value),onKeyDown:e=>{if(enter&&e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send()}}}),
 btn("Voice","",mic,icon("M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3")),
-h("button",{className:"ic send","aria-label":"Send",disabled:!ready||!text.trim()},"↑")))));
+h("button",{className:"ic send","aria-label":"Send",onPointerDown:e=>e.preventDefault(),disabled:!ready||!text.trim()},"↑")))));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(h(App));
 </script><script>
