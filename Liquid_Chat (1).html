@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liquid Chat</title>
+<meta name="claude:search" content="An anonymous one to one liquid glass chat. Get matched with a stranger who is also searching, send a friend request, and reveal names only to friends. Dark and light themes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<style>
+@font-face{font-family:"SFLocal";src:local("SF Pro Display"),local("SFProDisplay-Regular")}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#070708;--ink:#ededef;--mute:#86868b;--soft:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--hi:rgba(255,255,255,.13)}
+*{box-sizing:border-box;margin:0}
+html,body,#root{height:100%}
+body{padding:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"SFLocal","Inter","Hind Siliguri","Noto Color Emoji",system-ui,sans-serif}
+.app{display:flex;gap:12px;height:100%;padding:12px;max-width:940px;margin:auto}
+.glass{background:rgba(19,19,21,.88);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi),0 24px 60px #000;backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}
+aside{width:230px;flex:none;border-radius:32px;padding:14px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.panel{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-radius:32px;overflow:hidden}
+.panel:before,.panel:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.panel:before{background:radial-gradient(45% 45% at -6% 60%,rgba(200,190,205,.22),transparent 75%)}
+.panel:after{box-shadow:inset 0 0 40px rgba(225,225,235,.17),inset 0 0 2px rgba(255,255,255,.6);opacity:0;transition:opacity .7s}
+.panel.glow:after{opacity:1}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;line-height:1.3;font-weight:500}
+header small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+header .last{margin-left:auto}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:99px;transition:background .25s,transform .25s cubic-bezier(.3,1.7,.5,1),box-shadow .3s}
+button:hover{background:var(--soft);box-shadow:0 0 18px rgba(255,255,255,.08)}
+button:active{transform:scale(.9)}
+button:focus-visible{outline:2px solid #fff}
+.item{text-align:left;padding:9px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;color:var(--mute)}
+.item.on{background:var(--soft);color:var(--ink)}
+.new{padding:10px;margin-bottom:10px;flex:none;border:1px solid var(--line);background:var(--soft)}
+#log{position:relative;flex:1;overflow-y:auto;scroll-behavior:smooth;padding:14px 20px 24px;scrollbar-width:none}
+.col{min-height:100%;display:flex;flex-direction:column;gap:22px}
+.row{display:flex;gap:14px;color:#bcbcc1;animation:in .45s cubic-bezier(.2,.8,.2,1);white-space:pre-wrap;overflow-wrap:anywhere}
+.row.me{align-self:flex-end;max-width:80%;padding:11px 18px;color:var(--ink);background:linear-gradient(160deg,#262629,#1b1b1e);box-shadow:inset 0 1px 0 var(--hi);border-radius:22px 22px 8px 22px}
+.orb{flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fff,#c9c5ce 20%,#48474d 55%,#141416 74%);box-shadow:inset 0 0 8px rgba(255,255,255,.55),0 0 14px rgba(220,210,230,.18)}
+.orb.busy{position:relative;animation:wob 1.5s ease-in-out infinite alternate}
+.orb.busy:after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.45);transform:translate(-6px,-5px)}
+.busy+div{background:linear-gradient(90deg,#666 30%,#fff 50%,#666 70%) 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.6s linear infinite}
+@keyframes wob{to{transform:translate(5px,3px)}}
+@keyframes shine{to{background-position:-200% 0}}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.empty{margin:auto;text-align:center}
+.empty .orb{width:72px;height:72px;margin:0 auto 20px}
+h1{font-size:24px;letter-spacing:-.02em;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px}
+.chip{padding:8px 16px;border:1px solid var(--line);color:#bcbcc1}
+.dock{display:flex;gap:10px;align-items:center}
+form{flex:1;min-width:0;display:flex;align-items:center;gap:2px;padding:8px;border-radius:99px}
+form:focus-within{border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 var(--hi),0 0 26px rgba(255,255,255,.1)}
+textarea{flex:1;min-width:0;resize:none;border:0;background:none;color:inherit;font:inherit;font-size:16px;padding:8px;outline:0}
+.ic{width:42px;height:42px;flex:none;display:grid;place-items:center;font-size:20px}
+.send{background:linear-gradient(#f4f4f6,#bdbdc3);color:#111}
+.send:hover{background:#fff}
+.send:disabled{opacity:.3}
+.close{width:58px;height:58px}
+.menu{display:none}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.ring{position:relative}
+.ring:before,.ring:after{content:"";position:absolute;inset:-2px;border-radius:50%;padding:1px;pointer-events:none;background:conic-gradient(from var(--a),#fff,#ffd36b 7%,#ff5a3c 11%,#141416 22%,#2546d8 34%,#5ee6ff 42%,#fff 47%,#ffb347 53%,#141416 68%,#3a5cff 86%,#fff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 4.5s linear infinite}
+.ring:after{filter:blur(7px);opacity:.7;padding:5px;inset:-6px}
+@keyframes spin{to{--a:360deg}}
+@media (max-width:700px){.app{padding:8px}.menu{display:grid}aside{position:fixed;z-index:2;left:8px;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-115%);visibility:hidden;transition:.35s}aside.open{transform:none;visibility:visible}.close{width:52px;height:52px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.busy+div{color:#ccc}}
+.seg{border-radius:99px;display:flex;margin-left:auto;padding:3px;gap:2px;border:1px solid var(--line);font-size:13px}
+.seg button{padding:3px 11px}.seg [aria-pressed=true]{background:var(--soft);box-shadow:inset 0 1px 0 var(--hi)}
+header .last{margin-left:0}
+body.light{color-scheme:light;--bg:#e9e9ed;--ink:#1c1c1f;--mute:#6b6b73;--soft:rgba(0,0,0,.055);--line:rgba(0,0,0,.09);--hi:rgba(255,255,255,.9)}
+.light .glass{background:rgba(255,255,255,.82);box-shadow:inset 0 1px 0 #fff,0 18px 44px rgba(30,30,50,.1)}
+.light .row{color:#35353a}.light .row.me{background:linear-gradient(160deg,#fff,#ececf0);color:#1c1c1f;border:1px solid var(--line)}
+.light .send{background:linear-gradient(#3a3a3f,#141416);color:#fff}
+.light .panel:after{box-shadow:inset 0 0 40px rgba(120,120,160,.2)}
+.light button:focus-visible{outline-color:#333}
+.av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--soft);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi)}
+.row small{display:block;font-size:11px;color:var(--mute)}
+.who{display:flex;gap:10px;align-items:center;padding:6px 12px}
+.label{color:var(--mute);font-size:12px;padding:14px 12px 4px}
+.field{width:100%;max-width:320px;padding:11px 16px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:inherit;font:inherit;font-size:16px}
+.stack{margin:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.cards{width:100%;max-width:400px;margin:22px auto 0;display:flex;flex-direction:column;gap:10px}
+.card{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;padding:14px 20px;border-radius:22px;border:1px solid var(--line);background:var(--soft);animation:in .4s}
+.card small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.sw{flex:none;width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;transition:.3s}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006;transition:.3s cubic-bezier(.3,1.5,.5,1)}
+.sw.on{background:#34c759}.sw.on:after{left:21px}
+.tap{cursor:pointer}
+.acts{display:flex;gap:6px;margin-top:-14px;animation:in .25s}.acts.mine{align-self:flex-end}
+.acts button{padding:3px 13px;font-size:13px;border:1px solid var(--line);background:var(--soft)}
+.quote{display:block;font-size:12px;opacity:.65;border-left:2px solid currentColor;padding-left:8px;margin-bottom:4px}
+.replying{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px 8px 18px;border-radius:20px;font-size:13px;animation:in .25s}
+.replying span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card{transition:transform .2s,background .25s}.card:active{transform:scale(.97)}
+select.field option{color:#111;background:#fff}
+.pair{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.panel:after,.light .panel:after{box-shadow:none;z-index:3;padding:3px;filter:blur(2px);background:conic-gradient(from var(--a),#ff5f6d99,#ffc37199,#4ade8099,#38bdf899,#a78bfa99,#ff5f6d99);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 2.4s linear infinite}
+.chip[aria-pressed=true]{background:var(--soft);box-shadow:0 0 0 2px var(--mute)}
+aside{z-index:5}
+.globe{position:relative;display:block;width:160px;height:160px;margin:0 auto 30px;padding:0;border-radius:50%;flex:none;-webkit-tap-highlight-color:transparent}
+.globe,.globe:hover{background:none;box-shadow:none}
+.globe:active{transform:scale(.96)}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;background:linear-gradient(#030304 45%,#1c1d21);box-shadow:0 20px 40px -12px rgba(0,0,0,.6),0 0 44px rgba(150,155,170,.1);transition:box-shadow .8s}
+.globe[data-v=link] canvas{box-shadow:0 20px 40px -12px rgba(0,0,0,.6),0 0 60px rgba(220,225,240,.3)}
+.globe i{position:absolute;inset:0;border-radius:50%;border:1px solid var(--mute);opacity:0;pointer-events:none}
+.globe[data-v=search] i{animation:ring 3s cubic-bezier(.2,.6,.3,1) infinite}
+.globe[data-v=search] i+i{animation-delay:1s}.globe[data-v=search] i+i+i{animation-delay:2s}
+@keyframes ring{0%{opacity:0;transform:scale(1)}15%{opacity:.45}100%{opacity:0;transform:scale(1.45)}}
+.globe .twin{opacity:0;background:none}
+.globe[data-v=link]{transform:none;cursor:default}
+.globe[data-v=link] .main{animation:joinL 1.35s cubic-bezier(.55,0,.35,1) both}
+.globe[data-v=link] .twin{animation:joinR 1.35s cubic-bezier(.55,0,.35,1) both}
+@keyframes joinL{76%{opacity:.95}0%{transform:none;opacity:1}42%{transform:translateX(-64px) scale(.78);opacity:1;filter:blur(0)}100%{transform:translateX(0) scale(.08);opacity:0;filter:blur(8px)}}
+@keyframes joinR{76%{opacity:.95}0%{transform:translateX(110px) scale(.5) scaleX(-1);opacity:0}42%{transform:translateX(64px) scale(.78) scaleX(-1);opacity:1;filter:blur(0)}100%{transform:translateX(0) scale(.08) scaleX(-1);opacity:0;filter:blur(8px)}}
+.spark{position:absolute;left:50%;top:50%;pointer-events:none}
+.spark b,.spark s,.spark u{position:absolute;border-radius:50%;opacity:0;text-decoration:none}
+.spark s{width:90px;height:90px;margin:-45px;background:radial-gradient(closest-side,#fff,rgba(190,215,255,.75) 22%,rgba(255,190,150,.25) 55%,transparent)}
+.spark u{width:80px;height:80px;margin:-40px;border:1px solid var(--mute)}
+.spark b{width:3px;height:16px;margin:-8px -1.5px;background:linear-gradient(#fff,#8fb4ff,transparent);box-shadow:0 0 6px rgba(160,190,255,.8)}
+.light .spark s{background:radial-gradient(closest-side,#fff,#8fa8ff 25%,rgba(255,160,120,.35) 55%,transparent)}
+.light .spark b{background:linear-gradient(#25252b,#5a74d8,transparent)}
+.globe[data-v=link] .spark s{animation:flash .9s 1.2s ease-out both}
+.globe[data-v=link] .spark u{animation:wave .9s 1.25s cubic-bezier(.2,.6,.3,1) both}
+.globe[data-v=link] .spark b{animation:fly .8s 1.22s cubic-bezier(.15,.7,.3,1) both}
+@keyframes flash{0%{opacity:0;transform:scale(.1)}22%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(.45)}}
+@keyframes wave{0%{opacity:.8;transform:scale(.15)}100%{opacity:0;transform:scale(2)}}
+@keyframes fly{0%{opacity:0;transform:rotate(var(--a)) translateY(-6px) scaleY(.3)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d) * -1px)) scaleY(.6)}}
+.hunt{width:100%;max-width:320px;padding-top:20px}
+.hunt h1{font-size:21px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+.hunt>small{display:block;min-height:42px;margin-top:6px;font-size:13.5px;line-height:1.55;text-wrap:balance}
+.go{width:100%;max-width:240px;height:48px;margin-top:18px;font-size:15px;font-weight:600;background:var(--ink);color:var(--bg)}
+.go:hover{background:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.go.quiet,.go.quiet:hover{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.go:disabled{opacity:.4}
+.wait{display:inline-flex;gap:7px;padding-top:6px}
+.wait i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3;animation:wait 1.4s ease-in-out infinite}
+.wait i:nth-child(2){animation-delay:.18s}.wait i:nth-child(3){animation-delay:.36s}
+@keyframes wait{0%,70%,100%{opacity:.3;transform:none}35%{opacity:1;transform:translateY(-4px)}}
+.ghost{position:absolute;inset:0;border-radius:50%;border:1.5px dashed var(--mute);opacity:0;pointer-events:none}
+.globe[data-v=miss] .main{animation:alone 1.7s cubic-bezier(.5,0,.35,1) both}
+.globe[data-v=miss] .ghost{animation:ghost 1.3s ease both}
+@keyframes alone{0%,100%{transform:none}28%,58%{transform:translateX(-48px) scale(.8)}76%{transform:translateX(7px)}84%{transform:translateX(-5px)}92%{transform:translateX(2px)}}
+@keyframes ghost{0%{opacity:0;transform:translateX(90px) scale(.6)}35%,60%{opacity:.7;transform:translateX(48px) scale(.8)}100%{opacity:0;transform:translateX(70px) scale(1);filter:blur(6px)}}
+.pop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fade .3s both}
+.pop>div{width:100%;max-width:320px;padding:24px 22px 16px;border-radius:28px;text-align:center;animation:rise .45s cubic-bezier(.3,1.3,.4,1) both}
+.pop h2{font-size:18px;font-weight:600}.pop p{margin-top:6px;font-size:13.5px;line-height:1.55;color:var(--mute)}
+.pop .go{max-width:none}.pop .later{display:block;width:100%;height:42px;margin-top:6px;color:var(--mute)}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.94)}}
+@supports(height:100dvh){html,body,#root{height:100dvh}}
+header>div:not(.seg){min-width:0}header small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:none){button:hover{box-shadow:none}.globe:hover{transform:none}}
+@media (min-width:701px){.app{max-width:1100px;padding:20px}#log{padding:18px 32px 28px}#log .col{max-width:720px;margin:0 auto}.dock{width:100%;max-width:720px;margin:0 auto}}
+@media (max-width:400px){header{gap:7px;padding:12px}.seg button{padding:3px 8px}header .ic{width:36px;height:36px}}
+@media (max-height:600px){.hunt{padding-top:4px}.globe{width:128px;height:128px;margin-bottom:18px}.hunt h1{font-size:18px}.go{height:44px;margin-top:10px}}
+@media (max-height:420px){.globe{width:92px;height:92px;margin-bottom:8px}.hunt>small{display:none}}
+</style></head><body><div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const {useState,useEffect,useRef}=React,h=React.createElement;
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const arr=v=>Array.isArray(v)?v:[],str=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+const icon=d=>h("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,strokeLinecap:"round",strokeLinejoin:"round"},h("path",{d}));
+const VS="attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+const FS=`precision highp float;uniform vec2 R;uniform float T,E,S;
+float g1(float d,float w){float k=d/w;return exp(-k*k);}
+void main(){
+vec2 p=gl_FragCoord.xy/R*2.-1.;float r=length(p),px=2./R.x,x=p.x;
+float z=sqrt(max(1.-r*r,0.)),e=pow(max(1.-x*x,0.),1.5),amp=.09+E*.13;
+vec3 col=mix(vec3(.012,.012,.015),vec3(.115,.118,.132),1.-smoothstep(-.95,.3,p.y));
+float c=-.02+amp*e*(sin(x*2.3+T)*.65+sin(x*3.9-T*.7)*.35);
+float th=e*(.018+amp*.42*(.6+.4*sin(x*2.1+T*.8)));
+float d=e*(.035+E*.035)*(.6+.4*sin(x*1.7-T*.5));
+vec3 w;
+w.r=g1(max(abs(p.y-c-d)-th,0.),.085);
+w.g=g1(max(abs(p.y-c)-th,0.),.08);
+w.b=g1(max(abs(p.y-c+d)-th,0.),.09);
+col+=w*vec3(.56,.58,.62)*e*(.8+E*.35);
+float c2=-.03+amp*1.3*e*sin(x*3.1-T*.85+1.8);
+col+=vec3(.2,.21,.25)*g1(p.y-c2,.15)*e;
+col+=vec3(.95,.96,1.)*g1(p.y-c,.028+th*.3)*e*e*(.45+E*.25);
+col+=vec3(.09,.095,.11)*g1(p.y-c,.36)*e;
+col+=w*vec3(.04)+vec3(.085,.09,.105)*g1(p.y+1.16+c,.17)*e;
+col+=vec3(.075)*g1(p.y+.5+.13*e+.02*sin(x*3.+T*.6),.075)*smoothstep(0.,.5,e);
+float fr=pow(1.-z,3.),low=smoothstep(-.1,1.,-p.y);
+col+=vec3(.5,.52,.58)*fr*(.3+.45*low);
+col+=vec3(.8,.82,.88)*g1(r-.978,.016)*low*.55;
+col+=vec3(.05)*g1(length((p-vec2(0.,.74))*vec2(1.5,4.)),1.);
+col*=mix(.6,1.,S);
+col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+float al=1.-smoothstep(1.-px*1.5,1.,r);
+gl_FragColor=vec4(clamp(col,0.,1.)*al,al);}`;
+function Globe({mode,label,onTap}){
+const cv=useRef(),tw=useRef(),st=useRef();st.current=mode;
+useEffect(()=>{const c=cv.current,g=c.getContext("webgl");if(!g)return;
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;let id,U,E=.1,S=1,T=4,speed=.55,last=performance.now();
+const setup=()=>{const pr=g.createProgram();[[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,FS]].forEach(([k,src])=>{const o=g.createShader(k);g.shaderSource(o,src);g.compileShader(o);g.attachShader(pr,o)});
+g.linkProgram(pr);g.useProgram(pr);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
+g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+U={};["R","T","E","S"].forEach(n=>U[n]=g.getUniformLocation(pr,n))};
+const draw=now=>{const m=st.current,dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;const k=still?1:1-Math.exp(-dt*2.2);
+E+=((m==="search"?.6:m==="link"?1:.08)-E)*k;S+=((m==="miss"?0:1)-S)*k;speed+=((m==="search"?1.8:m==="link"?1.2:.55)-speed)*k;if(!still)T+=dt*speed;
+const w=Math.round(c.clientWidth*Math.min(3,Math.max(2,window.devicePixelRatio||1)));
+if(w&&c.width!==w){c.width=c.height=w;g.viewport(0,0,w,w)}
+g.uniform2f(U.R,c.width,c.height);g.uniform1f(U.T,T);g.uniform1f(U.E,E);g.uniform1f(U.S,S);g.drawArrays(g.TRIANGLES,0,3);
+if(m==="link"&&tw.current){const t=tw.current;if(t.width!==c.width)t.width=t.height=c.width;const o=t.getContext("2d");o.clearRect(0,0,t.width,t.height);o.drawImage(c,0,0)}
+id=requestAnimationFrame(draw)};
+const lost=ev=>{ev.preventDefault();cancelAnimationFrame(id)},back=()=>{setup();g.viewport(0,0,c.width,c.height);id=requestAnimationFrame(draw)};
+c.addEventListener("webglcontextlost",lost);c.addEventListener("webglcontextrestored",back);
+setup();g.viewport(0,0,c.width,c.height);id=requestAnimationFrame(draw);
+return()=>{cancelAnimationFrame(id);c.removeEventListener("webglcontextlost",lost);c.removeEventListener("webglcontextrestored",back);const x=g.getExtension("WEBGL_lose_context");x&&x.loseContext()}},[]);
+return h("button",{type:"button",className:"globe","data-v":mode,"aria-label":label,onClick:onTap},h("i"),h("i"),h("i"),h("span",{className:"ghost","aria-hidden":true}),h("canvas",{ref:cv,className:"main","aria-hidden":true}),h("canvas",{ref:tw,className:"twin","aria-hidden":true}),
+h("span",{className:"spark","aria-hidden":true},h("u"),h("s"),Array.from({length:12},(_,n)=>h("b",{key:n,style:{"--a":n*30+12+"deg","--d":n%2?52:80}}))))}
+function Miss({retry,close}){const [show,setShow]=useState(false),b=useRef();
+useEffect(()=>{const t=setTimeout(()=>setShow(true),1700),k=e=>{if(e.key==="Escape")close()};addEventListener("keydown",k);return()=>{clearTimeout(t);removeEventListener("keydown",k)}},[]);
+useEffect(()=>{if(show)b.current.focus({preventScroll:true})},[show]);
+return show&&h("div",{className:"pop",onClick:e=>{if(e.target===e.currentTarget)close()}},h("div",{className:"glass",role:"alertdialog","aria-modal":true,"aria-labelledby":"miss-t"},
+h("h2",{id:"miss-t"},"No one is around yet"),h("p",null,"Ask your friend to tap Find a stranger while you are searching."),
+h("button",{ref:b,type:"button",className:"go",onClick:retry},"Try again"),h("button",{type:"button",className:"later",onClick:close},"Not now")))}
+function App(){
+const [tab,setTab]=useState("home"),[peer,setPeer]=useState(""),[mode,setMode]=useState(get("lc-mode","dark")),[enter,setEnter]=useState(get("lc-enter",true)),
+[people,setPeople]=useState({}),[mineState,setMine]=useState({}),[uid,setUid]=useState("me"),[status,setStatus]=useState("load"),[prof,setProf]=useState(null),[draft,setDraft]=useState(null),
+[text,setText]=useState(""),[note,setNote]=useState(""),[glow,setGlow]=useState(false),[open,setOpen]=useState(false),[sel,setSel]=useState(null),[reply,setReply]=useState(""),[sure,setSure]=useState(false),[search,setSearch]=useState(0),[link,setLink]=useState(""),[miss,setMiss]=useState(false);
+useEffect(()=>{if(!link)return;const t=setTimeout(()=>{setLink("");setTab("dm");setPeer(link)},2300);return()=>clearTimeout(t)},[link]);
+const seen=useRef({}),db=useRef(),mine=useRef({}),queue=useRef(Promise.resolve()),log=useRef(),timer=useRef(),tick=useRef();
+useEffect(()=>{document.body.classList.toggle("light",mode==="light");put("lc-mode",mode)},[mode]);
+useEffect(()=>{if(!note)return;const t=setTimeout(()=>setNote(""),4000);return()=>clearTimeout(t)},[note]);
+useEffect(()=>{let off,loaded=false;const slow=setTimeout(()=>setStatus(s=>s==="load"?"slow":s),10000);
+(async()=>{const c=window.claude,d=c&&c.use?await c.use("db"):null,u=c&&c.use?await c.use("user"):null,id=d&&u?await u.id():null;
+if(!id){setStatus("local");setProf({});return}db.current=d;setUid(id);
+d.doc("data/users/"+id+"/profile").get().then(x=>setProf(x.exists?{...x.data()}:{}),()=>setNote("Could not load your profile"));
+off=d.collection("chat").onSnapshot(q=>{const all={};q.docs.forEach(x=>all[x.id]=x.data());
+const now=Date.now();Object.keys(all).forEach(k=>{const w=all[k].w||0,m=all[k].m?.at||0,p=seen.current[k],first=loaded?now:0;seen.current[k]={w,m,wt:p?(p.w!==w?now:p.wt):first,mt:p?(p.m!==m?now:p.mt):first}});
+if(!loaded&&!(q.metadata&&q.metadata.fromCache)){loaded=true;mine.current={...(all[id]||{})};setMine(mine.current);setStatus("on")}
+setPeople(all)},()=>setStatus("error"))})().catch(()=>setStatus("error"));
+return()=>{clearTimeout(slow);off&&off()}},[]);
+const me=mineState,ready=status==="on"||status==="local";
+function save(change){const next={...mine.current,...change};["name","district","msgs","seen"].forEach(k=>delete next[k]);mine.current=next;setMine(next);
+if(db.current)queue.current=queue.current.then(()=>db.current.doc("chat/"+uid).set(next)).catch(()=>setNote("Not saved. Check your access."))}
+const blocked=arr(me.block),others=Object.keys(people).filter(id=>id!==uid&&!blocked.includes(id)&&!arr(people[id].block).includes(uid));
+const added=id=>arr(me.f).includes(id),addedMe=id=>arr(people[id]?.f).includes(uid),isFriend=id=>added(id)&&addedMe(id);
+const friends=others.filter(isFriend),requests=others.filter(id=>addedMe(id)&&!added(id)&&!arr(me.no).includes(id));
+const chats=others.filter(id=>!isFriend(id)&&(arr(me.dm?.[id]).length||arr(people[id].dm?.[uid]).length||me.m?.to===id));
+const card_=id=>isFriend(id)?people[id]?.cards?.[uid]:null,nm=id=>str(card_(id)?.name,30)||(isFriend(id)?"Friend":"Stranger"),sex=id=>str(card_(id)?.gender,10);
+useEffect(()=>{if(status!=="on"||!prof)return;const cards={};friends.forEach(id=>cards[id]={name:prof.name||"",gender:prof.gender||""});
+if(JSON.stringify(cards)!==JSON.stringify(mine.current.cards||{}))save({cards})},[status,prof,friends.join()]);
+const go=(t,p="")=>{setTab(t);setPeer(p);setOpen(false);setSel(null);setSure(false);setReply("");setText("");setLink("");setMiss(false);if(t!=="stranger")stop()};
+function stop(){if(search){setSearch(0);save({w:0})}}
+function start(){if(status!=="on"&&status!=="local")return setNote("Matching needs a connection");setMiss(false);setSearch(Date.now());save({w:Date.now()})}
+tick.current=()=>{const now=Date.now(),ok=id=>others.includes(id)&&!isFriend(id);
+const hit=Object.keys(people).find(id=>ok(id)&&people[id].m?.to===uid&&seen.current[id]?.mt>=search);
+if(hit){setSearch(0);save({w:0,m:{to:hit,at:now}});setLink(hit);return}
+if(now-search>30000&&(!(mine.current.m?.at>=search)||now-search>35000)){setSearch(0);save({w:0});setMiss(true);return}
+if(now-(mine.current.w||0)>6000)save({w:now});
+const pool=[uid,...others.filter(id=>ok(id)&&people[id].w>0&&now-(seen.current[id]?.wt||0)<15000)].sort(),i=pool.indexOf(uid),to=i%2===0&&pool[i+1];
+if(to&&mine.current.m?.to!==to)save({m:{to,at:now}})};
+useEffect(()=>{if(!search)return;const t=setInterval(()=>tick.current(),1000);return()=>clearInterval(t)},[search]);
+const line=(m,from)=>({from,t:str(m&&m.t,2000),at:Number(m&&m.at)||0,r:str(m&&m.r,120)});
+const msgs=peer?[...arr(me.dm?.[peer]).map(m=>line(m,uid)),...arr(people[peer]?.dm?.[uid]).map(m=>line(m,peer))].sort((a,b)=>a.at-b.at):[];
+useEffect(()=>{const el=log.current;if(el)el.scrollTop=tab==="dm"?el.scrollHeight:0},[tab,peer,msgs.length]);
+function wave(){setGlow(true);clearTimeout(timer.current);timer.current=setTimeout(()=>setGlow(false),700)}
+function send(){const t=text.trim();if(!t||!ready||!peer||blocked.includes(peer))return;
+save({dm:{...mine.current.dm,[peer]:[...arr(mine.current.dm?.[peer]),{t,at:Date.now(),...(reply?{r:reply}:{})}].slice(-50)}});setText("");setReply("")}
+function addFriend(id){save({f:[...new Set([...arr(mine.current.f),id])]});setNote(addedMe(id)?"You are now friends":"Friend request sent")}
+function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition,fail=()=>setNote("Voice does not work here");if(!R)return fail();try{const r=new R();r.lang="bn-BD";r.onresult=e=>setText(e.results[0][0].transcript);r.onerror=fail;r.start()}catch(e){fail()}}
+const btn=(label,cls,onClick,child,type="button")=>h("button",{type,className:"ic "+cls,"aria-label":label,onClick},child);
+const chip=(l,f,off)=>h("button",{className:"chip",onClick:f,disabled:off},l);
+const card=(title,desc,onClick,end="›")=>h("button",{className:"card",onClick},h("span",null,title,h("small",null,desc)),end);
+const sw=on=>h("span",{className:"sw"+(on?" on":"")});
+const person=(id,end)=>h("div",{className:"card",key:id},h("span",null,nm(id),h("small",null,isFriend(id)?sex(id)||"Friend":"Identity hidden")),h("span",{className:"pair"},end));
+function bubble(m,i){const own=m.from===uid,k=m.from+m.at+"-"+i,act=(l,f)=>h("button",{onClick:()=>{f();setSel(null)}},l);
+return h(React.Fragment,{key:k},h("div",{className:"row tap"+(own?" me":""),tabIndex:0,onClick:()=>setSel(sel===k?null:k)},!own&&h("span",{className:"av"},isFriend(peer)?nm(peer)[0]:"?"),h("div",null,m.r&&h("span",{className:"quote"},m.r),m.t)),
+sel===k&&h("div",{className:"acts"+(own?" mine":"")},act("Reply",()=>setReply(m.t.slice(0,120))),act("Copy",()=>navigator.clipboard.writeText(m.t).then(()=>setNote("Copied"),()=>setNote("Could not copy"))),own&&act("Delete",()=>save({dm:{...mine.current.dm,[peer]:arr(mine.current.dm?.[peer]).filter(x=>x.at!==m.at)}}))))}
+const titles={home:"Home",stranger:"Stranger",friends:"Friends",profile:"Profile",settings:"Settings",dm:peer?nm(peer):""};
+const info=note||{load:"Connecting…",slow:"Still connecting…",error:"Could not connect. Reopen the page.",local:"Preview only, nothing is shared",on:tab==="dm"?(isFriend(peer)?sex(peer)||"Friend":"Identity hidden"):""}[status];
+let body;
+if(tab==="home")body=h("div",{className:"empty"},h("div",{className:"orb ring"}),h("h1",null,prof?.name?"Welcome, "+prof.name:"Welcome"),h("small",{style:{color:"var(--mute)"}},"The glowing home button always brings you back here."),
+h("div",{className:"cards"},card("Meet a stranger","Anonymous until you both become friends",()=>go("stranger")),card("Friends",requests.length?requests.length+" new request(s)":friends.length+" friend(s)",()=>go("friends")),card("Your profile","Only friends can see it",()=>go("profile"))));
+if(tab==="stranger")body=h("div",{className:"empty hunt"},
+h(Globe,{mode:search?"search":link?"link":miss?"miss":"idle",label:search?"Cancel search":"Find a stranger",onTap:()=>{if(!link&&ready)search?stop():start()}}),
+h("h1",{role:"status"},link?"Connected":search?"Looking for someone":miss?"No one is around yet":"Meet a stranger"),
+h("small",{style:{color:"var(--mute)"}},link?"Opening your chat…":search?h("span",{className:"wait","aria-hidden":true},h("i"),h("i"),h("i")):miss?"Ask a friend to start searching at the same time.":"Tap the orb or the button. Your name and gender stay hidden."),
+!link&&h("button",{className:"go"+(search?" quiet":""),disabled:!ready,onClick:search?stop:start},search?"Cancel":miss?"Try again":"Find a stranger"),
+!link&&h("div",{className:"cards"},chats.map(id=>person(id,chip("Open",()=>go("dm",id))))));
+if(tab==="friends")body=h("div",{className:"cards"},requests.length>0&&h("div",{className:"label"},"Friend requests"),requests.map(id=>person(id,[chip("Accept",()=>addFriend(id)),chip("Ignore",()=>save({no:[...arr(mine.current.no),id]}))])),
+h("div",{className:"label"},"Your friends"),!friends.length&&card("No friends yet","Meet a stranger and send a request",()=>go("stranger")),friends.map(id=>person(id,[chip("Chat",()=>go("dm",id)),chip("Remove",()=>save({f:arr(mine.current.f).filter(x=>x!==id)}))])));
+const form=draft||{name:prof?.name||"",gender:prof?.gender||""};
+if(tab==="profile")body=h("div",{className:"stack"},h("div",{className:"orb",style:{width:72,height:72}}),h("input",{className:"field",value:form.name,maxLength:30,placeholder:"Your name","aria-label":"Your name",onChange:e=>setDraft({...form,name:e.target.value})}),
+h("div",{className:"chips"},["Male","Female","Not saying"].map(g=>h("button",{key:g,className:"chip","aria-pressed":form.gender===g,onClick:()=>setDraft({...form,gender:g})},g))),
+chip("Save profile",()=>{const p={name:form.name.trim(),gender:form.gender};(db.current?db.current.doc("data/users/"+uid+"/profile").set(p):Promise.resolve()).then(()=>{setProf(p);setDraft(null);setNote("Profile saved")},()=>setNote("Not saved. Check your access."))},!prof||!draft),
+h("small",{className:"label"},"Shown only to friends."));
+if(tab==="settings")body=h("div",{className:"cards"},card("Dark mode","Easier on the eyes at night",()=>setMode(mode==="light"?"dark":"light"),sw(mode==="dark")),
+card("Press Enter to send",enter?"Shift + Enter makes a new line":"Use the arrow button",()=>{put("lc-enter",!enter);setEnter(!enter)},sw(enter)),
+ready&&card(sure?"Tap again to delete":"Delete my messages","Removes only what you wrote",()=>{if(!sure)return setSure(true);save({dm:{}});setSure(false);setNote("Your messages were deleted")}));
+if(tab==="dm")body=[h("div",{className:"pair",key:"top"},!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),chip("Block",()=>{save({block:[...arr(mine.current.block),peer],f:arr(mine.current.f).filter(x=>x!==peer)});go("stranger");setNote("Blocked")})),
+!msgs.length&&h("div",{className:"empty",key:"e"},h("div",{className:"orb"}),h("h1",null,"Say hello")),...msgs.map(bubble)];
+const item=(k,l)=>h("button",{className:"item"+(tab===k?" on":""),onClick:()=>go(k)},l);
+return h("div",{className:"app"},
+tab==="stranger"&&miss&&h(Miss,{key:"miss",retry:start,close:()=>setMiss(false)}),
+h("aside",{className:"glass"+(open?" open":"")},item("home","Home"),item("stranger","Stranger"),item("friends","Friends"+(requests.length?" ("+requests.length+")":"")),item("profile","Profile"),item("settings","Settings")),
+h("main",{onClick:()=>open&&setOpen(false)},
+h("div",{className:"panel glass"+(glow?" glow":""),onTouchMove:wave,onWheel:wave,onPointerMove:e=>{if(e.buttons)wave()}},
+h("header",null,btn("Menu","menu",e=>{e.stopPropagation();setOpen(!open)},"☰"),btn("Home","ring",()=>go("home"),icon("M3 11l9-8 9 8M6 9v11h12V9")),h("div",null,titles[tab],h("small",{role:"status"},info)),
+h("div",{className:"seg",role:"group","aria-label":"Theme"},[["dark","Dark"],["light","Light"]].map(([k,l])=>h("button",{key:k,"aria-pressed":mode===k,onClick:()=>setMode(k)},l)))),
+h("div",{id:"log",ref:log,onScroll:wave},h("div",{className:"col",key:tab+peer},body))),
+tab==="dm"&&reply&&h("div",{className:"replying glass"},h("span",null,"Replying to: "+reply),btn("Cancel reply","",()=>setReply(""),"×")),
+tab==="dm"&&h("div",{className:"dock"},h("form",{className:"glass",onSubmit:e=>{e.preventDefault();send()}},
+h("textarea",{rows:1,value:text,maxLength:2000,placeholder:"Message","aria-label":"Message",onChange:e=>setText(e.target.value),onKeyDown:e=>{if(enter&&e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send()}}}),
+btn("Voice","",mic,icon("M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3")),
+h("button",{className:"ic send","aria-label":"Send",disabled:!ready||!text.trim()},"↑")),
+btn("Clear input","close glass",()=>setText(""),icon("M6 6l12 12M18 6L6 18")))));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script></body></html>
