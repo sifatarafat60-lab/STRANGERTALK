@@ -155,6 +155,9 @@ header>div:not(.seg){min-width:0}header small{white-space:nowrap;overflow:hidden
 .row:not(.me)>div{min-width:0;padding:11px 18px;background:var(--soft);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi);border-radius:22px 22px 22px 8px}
 .light .row:not(.me)>div{background:#fff}
 .pair{flex-wrap:wrap}
+.bar{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:5}
+.more summary{list-style:none;cursor:pointer}.more summary::-webkit-details-marker{display:none}
+.more>div{position:absolute;right:0;top:calc(100% + 6px);display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:18px;min-width:160px}
 </style></head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -265,10 +268,12 @@ if(db.current)queue.current=queue.current.then(()=>db.current.doc("chat/"+uid).s
 const blocked=arr(me.block),others=Object.keys(people).filter(id=>id!==uid&&!blocked.includes(id)&&!arr(people[id].block).includes(uid));
 const added=id=>arr(me.f).includes(id),addedMe=id=>arr(people[id]?.f).includes(uid),isFriend=id=>added(id)&&addedMe(id);
 const friends=others.filter(isFriend),requests=others.filter(id=>addedMe(id)&&!added(id)&&!arr(me.no).includes(id));
-const chats=others.filter(id=>!isFriend(id)&&(arr(me.dm?.[id]).length||arr(people[id].dm?.[uid]).length||me.m?.to===id));
-const card_=id=>isFriend(id)?people[id]?.cards?.[uid]:null,nm=id=>str(card_(id)?.name,30)||(isFriend(id)?"Friend":"Stranger"),sex=id=>str(card_(id)?.gender,10);
+const hasLeft=id=>{const l=people[id]?.left?.[uid]||0;return l>0&&!(people[id]?.m?.to===uid&&people[id].m.at>l)};
+const chats=others.filter(id=>!isFriend(id)&&!hasLeft(id)&&(arr(me.dm?.[id]).length||arr(people[id].dm?.[uid]).some(m=>m.at>(me.ended?.[id]||0))||(me.m?.to===id&&!me.ended?.[id])));
+const card_=id=>isFriend(id)?people[id]?.cards?.[uid]:null,nm=id=>str(card_(id)?.name,30)||(isFriend(id)?"Friend":"Stranger"),sex=id=>{const g=str(card_(id)?.gender||people[id]?.g,10);return g==="Male"||g==="Female"?g:""};
 useEffect(()=>{if(status!=="on"||!prof)return;const cards={};friends.forEach(id=>cards[id]={name:prof.name||"",gender:prof.gender||""});
 if(JSON.stringify(cards)!==JSON.stringify(mine.current.cards||{}))save({cards})},[status,prof,friends.join()]);
+useEffect(()=>{if(status==="on"&&prof&&(prof.gender||"")!==(mine.current.g||""))save({g:prof.gender||""})},[status,prof]);
 const go=(t,p="")=>{setTab(t);setPeer(p);setOpen(false);setSel(null);setSure(false);setReply("");setText("");setLink("");setMiss(false);if(t!=="stranger")stop()};
 function stop(){if(search){setSearch(0);save({w:0})}}
 function start(){if(status!=="on"&&status!=="local")return setNote("Matching needs a connection");setMiss(false);setSearch(Date.now());save({w:Date.now()})}
@@ -283,10 +288,11 @@ useEffect(()=>{if(!search)return;const t=setInterval(()=>tick.current(),1000);re
 const inbox=others.reduce((n,id)=>n+arr(people[id].dm?.[uid]).filter(m=>m.at>(heard.current?.[id]||0)).length,0);
 useEffect(()=>{if(status!=="on")return;const last={};others.forEach(id=>last[id]=Math.max(heard.current?.[id]||0,...arr(people[id].dm?.[uid]).map(m=>Number(m.at)||0)));
 if(heard.current&&inbox)sfx("get");heard.current=last},[status,people]);
-function leave(next){skipped.current.add(peer);save({left:{...mine.current.left,[peer]:Date.now()}});if(next){go("stranger");start()}else go("home")}
-const leftAt=people[peer]?.left?.[uid]||0,gone=leftAt>0&&!(people[peer]?.m?.to===uid&&people[peer].m.at>leftAt);
+function leave(next){skipped.current.add(peer);const dm={...mine.current.dm};delete dm[peer];
+save({dm,left:{...mine.current.left,[peer]:Date.now()},ended:{...mine.current.ended,[peer]:Math.max(0,...msgs.map(m=>m.at))}});if(next){go("stranger");start()}else go("home")}
+const gone=hasLeft(peer);
 const line=(m,from)=>({from,t:str(m&&m.t,2000),at:Number(m&&m.at)||0,r:str(m&&m.r,120)});
-const msgs=peer?[...arr(me.dm?.[peer]).map(m=>line(m,uid)),...arr(people[peer]?.dm?.[uid]).map(m=>line(m,peer))].sort((a,b)=>a.at-b.at):[];
+const msgs=peer?[...arr(me.dm?.[peer]).map(m=>line(m,uid)),...arr(people[peer]?.dm?.[uid]).map(m=>line(m,peer))].filter(m=>m.at>(me.ended?.[peer]||0)).sort((a,b)=>a.at-b.at):[];
 useEffect(()=>{const el=log.current;if(el)el.scrollTop=tab==="dm"?el.scrollHeight:0},[tab,peer,msgs.length]);
 function wave(){setGlow(true);clearTimeout(timer.current);timer.current=setTimeout(()=>setGlow(false),700)}
 function send(){const t=text.trim();if(!t||!ready||!peer||blocked.includes(peer))return;
@@ -297,19 +303,19 @@ const btn=(label,cls,onClick,child,type="button")=>h("button",{type,className:"i
 const chip=(l,f,off)=>h("button",{className:"chip",onClick:f,disabled:off},l);
 const card=(title,desc,onClick,end="›")=>h("button",{className:"card",onClick},h("span",null,title,h("small",null,desc)),end);
 const sw=on=>h("span",{className:"sw"+(on?" on":"")});
-const person=(id,end)=>h("div",{className:"card",key:id},h("span",null,nm(id),h("small",null,isFriend(id)?sex(id)||"Friend":"Identity hidden")),h("span",{className:"pair"},end));
+const person=(id,end)=>h("div",{className:"card",key:id},h("span",null,nm(id),h("small",null,sex(id)||(isFriend(id)?"Friend":"Identity hidden"))),h("span",{className:"pair"},end));
 function bubble(m,i){const own=m.from===uid,k=m.from+m.at+"-"+i,act=(l,f)=>h("button",{onClick:()=>{f();setSel(null)}},l);
 return h(React.Fragment,{key:k},h("div",{className:"row tap"+(own?" me":""),tabIndex:0,onClick:()=>setSel(sel===k?null:k)},!own&&h("span",{className:"av"},isFriend(peer)?nm(peer)[0]:"?"),h("div",null,m.r&&h("span",{className:"quote"},m.r),m.t)),
 sel===k&&h("div",{className:"acts"+(own?" mine":"")},act("Reply",()=>setReply(m.t.slice(0,120))),act("Copy",()=>navigator.clipboard.writeText(m.t).then(()=>setNote("Copied"),()=>setNote("Could not copy"))),own&&act("Delete",()=>save({dm:{...mine.current.dm,[peer]:arr(mine.current.dm?.[peer]).filter(x=>x.at!==m.at)}}))))}
 const titles={home:"Home",stranger:"Stranger",friends:"Friends",profile:"Profile",settings:"Settings",dm:peer?nm(peer):""};
-const info=note||{load:"Connecting…",slow:"Still connecting…",error:"Could not connect. Reopen the page.",local:"Preview only, nothing is shared",on:tab==="dm"?(isFriend(peer)?sex(peer)||"Friend":"Identity hidden"):""}[status];
+const info=note||{load:"Connecting…",slow:"Still connecting…",error:"Could not connect. Reopen the page.",local:"Preview only, nothing is shared",on:tab==="dm"?sex(peer)||(isFriend(peer)?"Friend":"Identity hidden"):""}[status];
 let body;
 if(tab==="home")body=h("div",{className:"empty"},h("div",{className:"orb ring"}),h("h1",null,prof?.name?"Welcome, "+prof.name:"Welcome"),h("small",{style:{color:"var(--mute)"}},"The glowing home button always brings you back here."),
 h("div",{className:"cards"},card("Meet a stranger","Anonymous until you both become friends",()=>go("stranger")),card("Friends",requests.length?requests.length+" new request(s)":friends.length+" friend(s)",()=>go("friends")),card("Your profile","Only friends can see it",()=>go("profile"))));
 if(tab==="stranger")body=h("div",{className:"empty hunt"},
 h(Globe,{mode:search?"search":link?"link":miss?"miss":"idle",label:search?"Cancel search":"Find a stranger",onTap:()=>{if(!link&&ready)search?stop():start()}}),
 h("h1",{role:"status"},link?"Connected":search?"Looking for someone":miss?"No one is around yet":"Meet a stranger"),
-h("small",{style:{color:"var(--mute)"}},link?"Opening your chat…":search?h("span",{className:"wait","aria-hidden":true},h("i"),h("i"),h("i")):miss?"Ask a friend to start searching at the same time.":"Tap the orb or the button. Your name and gender stay hidden."),
+h("small",{style:{color:"var(--mute)"}},link?"Opening your chat…":search?h("span",{className:"wait","aria-hidden":true},h("i"),h("i"),h("i")):miss?"Ask a friend to start searching at the same time.":"Tap the orb or the button. Your name stays hidden. Male or Female is shown."),
 !link&&h("button",{className:"go"+(search?" quiet":""),disabled:!ready,onClick:search?stop:start},search?"Cancel":miss?"Try again":"Find a stranger"),
 !link&&h("div",{className:"cards"},chats.map(id=>person(id,chip("Open",()=>go("dm",id))))));
 if(tab==="friends")body=h("div",{className:"cards"},requests.length>0&&h("div",{className:"label"},"Friend requests"),requests.map(id=>person(id,[chip("Accept",()=>addFriend(id)),chip("Ignore",()=>save({no:[...arr(mine.current.no),id]}))])),
@@ -318,12 +324,15 @@ const form=draft||{name:prof?.name||"",gender:prof?.gender||""};
 if(tab==="profile")body=h("div",{className:"stack"},h("div",{className:"orb",style:{width:72,height:72}}),h("input",{className:"field",value:form.name,maxLength:30,placeholder:"Your name","aria-label":"Your name",onChange:e=>setDraft({...form,name:e.target.value})}),
 h("div",{className:"chips"},["Male","Female","Not saying"].map(g=>h("button",{key:g,className:"chip","aria-pressed":form.gender===g,onClick:()=>setDraft({...form,gender:g})},g))),
 chip("Save profile",()=>{const p={name:form.name.trim(),gender:form.gender};(db.current?db.current.doc("data/users/"+uid+"/profile").set(p):Promise.resolve()).then(()=>{setProf(p);setDraft(null);setNote("Profile saved")},()=>setNote("Not saved. Check your access."))},!prof||!draft),
-h("small",{className:"label"},"Shown only to friends."));
+h("small",{className:"label"},"Name is shown only to friends. Male or Female is shown to strangers too."));
 if(tab==="settings")body=h("div",{className:"cards"},card("Dark mode","Easier on the eyes at night",()=>setMode(mode==="light"?"dark":"light"),sw(mode==="dark")),
 card("Press Enter to send",enter?"Shift + Enter makes a new line":"Use the arrow button",()=>{put("lc-enter",!enter);setEnter(!enter)},sw(enter)),
 card("Sounds",sound?"On":"Off",()=>{put("lc-sound",!sound);setSound(!sound)},sw(sound)),
 ready&&card(sure?"Tap again to delete":"Delete my messages","Removes only what you wrote",()=>{if(!sure)return setSure(true);save({dm:{}});setSure(false);setNote("Your messages were deleted")}));
-if(tab==="dm")body=[h("div",{className:"pair",key:"top"},!isFriend(peer)&&chip("Next",()=>leave(true)),!isFriend(peer)&&chip("End chat",()=>leave(false)),!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),chip("Block",()=>{save({block:[...arr(mine.current.block),peer],f:arr(mine.current.f).filter(x=>x!==peer)});go("stranger");setNote("Blocked")})),
+if(tab==="dm")body=[h("div",{className:"bar",key:"top"},!isFriend(peer)?chip("Next",()=>leave(true)):h("span"),
+h("details",{className:"more"},h("summary",{className:"chip","aria-label":"More options"},"⋯"),h("div",{className:"glass",onClick:e=>e.currentTarget.parentNode.open=false},
+!isFriend(peer)&&chip("End chat",()=>leave(false)),!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),
+chip("Block",()=>{save({block:[...arr(mine.current.block),peer],f:arr(mine.current.f).filter(x=>x!==peer)});go("stranger");setNote("Blocked")})))),
 !msgs.length&&h("div",{className:"empty",key:"e"},h("div",{className:"orb"}),h("h1",null,"Say hello")),...msgs.map(bubble),gone&&h("small",{key:"gone",role:"status",style:{color:"var(--mute)",alignSelf:"center"}},"The other person left. Tap Next to meet someone else.")];
 const item=(k,l)=>h("button",{className:"item"+(tab===k?" on":""),onClick:()=>go(k)},l);
 return h("div",{className:"app"},
