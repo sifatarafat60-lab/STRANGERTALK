@@ -307,6 +307,9 @@ textarea{line-height:22px;max-height:120px;padding:10px 10px;scrollbar-width:non
 @media (min-width:701px){aside{padding:16px 12px}.item{padding:11px 16px}
 .dock,.replying{width:100%;max-width:720px;margin-left:auto;margin-right:auto}}
 @media (min-width:900px){.col>.profile{max-width:700px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+/* keep header layers inside the panel so the sidebar always sits on top */
+.panel{isolation:isolate}
+@media (max-width:700px){aside{z-index:30}aside.open{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}}
 </style></head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -582,7 +585,7 @@ tab==="stranger"&&miss&&h(Miss,{key:"miss",retry:start,close:()=>setMiss(false)}
 h("aside",{className:"glass"+(open?" open":"")},item("home","Home"),item("stranger","Stranger"),item("friends","Friends"+(requests.length?" ("+requests.length+")":"")),item("profile","Profile"),item("settings","Settings")),
 h("main",{onClick:()=>open&&setOpen(false)},
 h("div",{className:"panel glass"+(glow?" glow":""),onTouchMove:wave,onWheel:wave,onPointerMove:e=>{if(e.buttons)wave()}},
-h("header",null,tab!=="dm"&&btn("Menu","menu",e=>{e.stopPropagation();setOpen(!open)},"☰"),tab==="home"?btn("Home","ring",()=>go("home"),icon("M3 11l9-8 9 8M6 9v11h12V9")):tab==="dm"&&btn("Back","",()=>go(isFriend(peer)?"friends":"stranger"),icon("M15 5l-7 7 7 7")),(tab==="dm"||tab==="stranger")&&face(tab==="dm"?peer:uid,tab==="dm"?people[peer]?.av:me.av),
+h("header",null,tab!=="dm"&&btn("Menu","menu",e=>{e.stopPropagation();setOpen(!open)},"☰"),tab==="dm"&&btn("Back","",()=>go(isFriend(peer)?"friends":"stranger"),icon("M15 5l-7 7 7 7")),(tab==="dm"||tab==="stranger")&&face(tab==="dm"?peer:uid,tab==="dm"?people[peer]?.av:me.av),
 h("div",{className:"who"},titles[tab],h("small",{role:"status"},info)),
 tab==="dm"&&h("details",{className:"more",key:peer},h("summary",{className:"chip","aria-label":"More options"},"⋯"),h("div",{className:"glass",onClick:e=>e.currentTarget.parentNode.open=false},
 !isFriend(peer)&&chip("End chat",()=>leave(false)),!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),
