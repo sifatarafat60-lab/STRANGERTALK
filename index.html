@@ -252,7 +252,7 @@ if(hit){setSearch(0);save({w:0,m:{to:hit,at:now}});setLink(hit);return}
 if(now-search>30000&&(!(mine.current.m?.at>=search)||now-search>35000)){setSearch(0);save({w:0});setMiss(true);return}
 if(now-(mine.current.w||0)>6000)save({w:now});
 const pool=[uid,...others.filter(id=>ok(id)&&people[id].w>0&&now-(seen.current[id]?.wt||0)<15000)].sort(),i=pool.indexOf(uid),to=i%2===0&&pool[i+1];
-if(to&&mine.current.m?.to!==to)save({m:{to,at:now}})};
+if(to&&!(mine.current.m?.to===to&&mine.current.m.at>=search))save({m:{to,at:now}})};
 useEffect(()=>{if(!search)return;const t=setInterval(()=>tick.current(),1000);return()=>clearInterval(t)},[search]);
 const line=(m,from)=>({from,t:str(m&&m.t,2000),at:Number(m&&m.at)||0,r:str(m&&m.r,120)});
 const msgs=peer?[...arr(me.dm?.[peer]).map(m=>line(m,uid)),...arr(people[peer]?.dm?.[uid]).map(m=>line(m,peer))].sort((a,b)=>a.at-b.at):[];
