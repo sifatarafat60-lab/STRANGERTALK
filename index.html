@@ -178,6 +178,34 @@ header .who small{display:block;margin:0;font-size:12px}header .who small:empty{
 .dock{align-items:center}.dock form{flex:1}.dock .next{height:48px;padding:0 20px;border-radius:24px}
 .panel>header{padding:14px 16px;min-height:66px;gap:12px}
 .row:not(.me) .av{margin:0;align-self:flex-end}.row .orbav::before{display:none}
+.av.pf{position:relative;display:block;overflow:hidden;isolation:isolate;border:0;padding:0;box-shadow:none;background:radial-gradient(circle,#1d1b2b,#050507 75%)}
+.pf i,.pf b{position:absolute;border-radius:50%;pointer-events:none;display:block}
+.pf.orbit i{inset:31%;background:radial-gradient(circle at 34% 28%,#fff,var(--c1) 38%,#12092a)}
+.pf.orbit b{inset:8%;border:1.5px solid #e9ecff;border-left-color:var(--c1);border-right-color:var(--c2);animation:pfo 5s linear infinite}
+.pf.orbit b:last-child{animation-name:pfp;animation-duration:7s}
+@keyframes pfo{from{transform:rotate(25deg) scaleY(.36) rotate(0deg)}to{transform:rotate(385deg) scaleY(.36) rotate(0deg)}}
+@keyframes pfp{from{transform:rotate(-40deg) scaleY(.42)}to{transform:rotate(-400deg) scaleY(.42)}}
+.pf.holo i{inset:0;background:conic-gradient(var(--c1),var(--c2),#fff,var(--c1),#ff7ad9,var(--c2),var(--c1));animation:pfs 6s linear infinite}
+.pf.holo b{inset:9%;background:radial-gradient(circle at 50% 55%,#07060f 42%,rgba(7,6,15,.35) 72%,transparent)}
+.pf.holo b:last-child{inset:12% 48% 58% 16%;background:radial-gradient(#fff,transparent 70%)}
+.pf.chrome i{inset:-20%;background:conic-gradient(#0b0b0e,#fff,#3a3d46,var(--c1),#fff,#14151a,#d9dde8,var(--c2),#0b0b0e);filter:blur(1.5px);animation:pfs 9s linear infinite}
+.pf.chrome b{inset:0;box-shadow:inset 0 0 8px 2px rgba(0,0,0,.75)}
+.pf.chrome b:last-child{inset:10% 40% 58% 16%;box-shadow:none;background:radial-gradient(#fff,transparent 70%)}
+@keyframes pfs{to{transform:rotate(360deg)}}
+.pf.still *,.row .pf *{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.pf *{animation-play-state:paused}}
+.preview{display:flex;justify-content:center}.preview .pf{width:112px;height:112px}.preview .pf.orbit b{border-width:3px}
+.dot{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}.dot[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
+header .pf{width:40px;height:40px;flex:none}.inbox .pf{width:46px;height:46px;flex:none}
+.panel>header:has(.pf){border-bottom:1px solid var(--line)}
+.panel>header{border-bottom:1px solid var(--line)}
+.gone{align-self:center;text-align:center;font-size:12px;color:#e0767c;animation:pop .35s ease-out}.light .gone{color:#b3333d}
+.gone.alone{margin:auto}#log .col:has(.gone.alone){min-height:100%;display:flex;flex-direction:column}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}}
+button,summary,.row>div{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .2s,border-color .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active,summary:active{transform:scale(.95)}.card:not(:disabled):active{transform:scale(.98)}.row.tap:active>div{transform:scale(.98)}
+.more[open]>div,.pop>div{animation:pop .22s ease-out}
+@media (prefers-reduced-motion:reduce){button,summary,.row>div{transition:none}.gone,.more[open]>div,.pop>div{animation:none}}
 </style></head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -258,15 +286,16 @@ h("button",{ref:b,type:"button",className:"go",onClick:retry},"Try again"),h("bu
 let ac;
 const audio=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}return ac};
 addEventListener("pointerdown",audio);addEventListener("keydown",audio);
-const SFX={send:[[520,0,.09],[780,.05,.12]],get:[[880,0,.18],[660,.09,.28]],link:[[392,0,.3],[587,.09,.32],[784,.18,.5]]};
+const SFX={left:[[560,0,.16],[420,.11,.22],[300,.24,.4]],send:[[520,0,.09],[780,.05,.12]],get:[[880,0,.18],[660,.09,.28]],link:[[392,0,.3],[587,.09,.32],[784,.18,.5]]};
 function sfx(k){if(!get("lc-sound",true))return;const a=audio();if(!a||a.state!=="running")return;
 SFX[k].forEach(([f,d,len])=>[[1,.09],[2.01,.02]].forEach(([mul,vol])=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+d;
 o.frequency.setValueAtTime(f*mul*.96,t);o.frequency.exponentialRampToValueAtTime(f*mul,t+.04);
 g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);
 o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}))}
-const ORBS=[["#8a8a92","#232326"],["#55555c","#0c0c0e"],["#8c2f3d","#1c070a"],["#a33a34","#200908"],["#6b2440","#12060c"],["#4a4f5c","#0e1015"]];
-function face(id){let n=0;for(const c of String(id))n=(n*31+c.charCodeAt(0))>>>0;const [x,y]=ORBS[n%ORBS.length];
-return h("span",{className:"av orbav","aria-hidden":true,style:{background:"radial-gradient(circle at 32% 28%,"+x+","+y+" 78%)"}})}
+const STYLES=[["orbit","Orbit"],["holo","Holo"],["chrome","Chrome"]],TINTS=[["Violet","#8b5cff","#3ad6ff"],["Pink","#ff5fb7","#ffb36b"],["Blue","#3f6bff","#7df0e0"],["Silver","#aab0bd","#f4f6ff"]];
+function look(id,av){let n=0;for(const c of String(id))n=(n*31+c.charCodeAt(0))>>>0;
+return {s:STYLES.some(x=>x[0]===av?.s)?av.s:STYLES[n%3][0],c:TINTS[av?.c]?av.c:(n>>>3)%4,spin:av?.spin!==false}}
+function face(id,av){const v=look(id,av);return h("span",{className:"av pf "+v.s+(v.spin?"":" still"),"aria-hidden":true,style:{"--c1":TINTS[v.c][1],"--c2":TINTS[v.c][2]}},h("i"),h("b"),h("b"))}
 function App(){
 const [sound,setSound]=useState(get("lc-sound",true)),heard=useRef(null),[ask,setAsk]=useState(false),skipped=useRef(new Set());
 const [tab,setTab]=useState("home"),[peer,setPeer]=useState(""),[mode,setMode]=useState(get("lc-mode","dark")),[enter,setEnter]=useState(get("lc-enter",true)),
@@ -315,9 +344,12 @@ useEffect(()=>{if(!search)return;const t=setInterval(()=>tick.current(),1000);re
 const inbox=others.reduce((n,id)=>n+arr(people[id].dm?.[uid]).filter(m=>m.at>(heard.current?.[id]||0)).length,0);
 useEffect(()=>{if(status!=="on")return;const last={};others.forEach(id=>last[id]=Math.max(heard.current?.[id]||0,...arr(people[id].dm?.[uid]).map(m=>Number(m.at)||0)));
 if(heard.current&&inbox)sfx("get");heard.current=last},[status,people]);
-function leave(next){skipped.current.add(peer);const dm={...mine.current.dm};delete dm[peer];
-save({dm,left:{...mine.current.left,[peer]:Date.now()},ended:{...mine.current.ended,[peer]:Math.max(0,...msgs.map(m=>m.at))}});if(next){go("stranger");start()}else go("home")}
-const gone=hasLeft(peer);
+function leave(next){skipped.current.add(peer);const dm={},left={...mine.current.left},ended={...mine.current.ended},now=Date.now();
+friends.forEach(id=>{if(mine.current.dm?.[id])dm[id]=mine.current.dm[id]});
+others.filter(id=>!isFriend(id)).forEach(id=>{const theirs=arr(people[id].dm?.[uid]);if(id===peer||theirs.length||arr(mine.current.dm?.[id]).length)left[id]=now;ended[id]=Math.max(ended[id]||0,...theirs.map(m=>Number(m.at)||0))});
+save({dm,left,ended});if(next){go("stranger");start()}else go("home")}
+const gone=!!peer&&!isFriend(peer)&&hasLeft(peer);
+useEffect(()=>{if(tab==="dm"&&gone)sfx("left")},[gone]);
 useEffect(()=>{if(status!=="on")return;others.forEach(id=>{if(!isFriend(id)&&hasLeft(id)&&arr(mine.current.dm?.[id]).length)save(wipe(id))})},[status,people]);
 const line=(m,from)=>({from,t:str(m&&m.t,2000),at:Number(m&&m.at)||0,r:str(m&&m.r,120)});
 const msgs=peer?[...arr(me.dm?.[peer]).map(m=>line(m,uid)),...arr(people[peer]?.dm?.[uid]).map(m=>line(m,peer))].filter(m=>m.at>(me.ended?.[peer]||0)).sort((a,b)=>a.at-b.at):[];
@@ -333,7 +365,7 @@ const card=(title,desc,onClick,end="›")=>h("button",{className:"card",onClick}
 const sw=on=>h("span",{className:"sw"+(on?" on":"")});
 const person=(id,end)=>h("div",{className:"card",key:id},h("span",null,nm(id),h("small",null,sex(id)||(isFriend(id)?"Friend":"Identity hidden"))),h("span",{className:"pair"},end));
 function bubble(m,i){const own=m.from===uid,k=m.from+m.at+"-"+i,act=(l,f)=>h("button",{onClick:()=>{f();setSel(null)}},l);
-return h(React.Fragment,{key:k},h("div",{className:"row tap"+(own?" me":""),tabIndex:0,onClick:()=>setSel(sel===k?null:k)},!own&&face(peer),h("div",null,m.r&&h("span",{className:"quote"},m.r),m.t)),
+return h(React.Fragment,{key:k},h("div",{className:"row tap"+(own?" me":""),tabIndex:0,onClick:()=>setSel(sel===k?null:k)},!own&&face(peer,people[peer]?.av),h("div",null,m.r&&h("span",{className:"quote"},m.r),m.t)),
 sel===k&&h("div",{className:"acts"+(own?" mine":"")},act("Reply",()=>setReply(m.t.slice(0,120))),act("Copy",()=>navigator.clipboard.writeText(m.t).then(()=>setNote("Copied"),()=>setNote("Could not copy"))),own&&act("Delete",()=>save({dm:{...mine.current.dm,[peer]:arr(mine.current.dm?.[peer]).filter(x=>x.at!==m.at)}}))))}
 const active=1+Object.keys(people).filter(id=>id!==uid&&Math.abs(Date.now()-(people[id].on||0))<150000).length;
 const titles={home:"Home",stranger:"Stranger",friends:"Friends",profile:"Profile",settings:"Settings",dm:peer?nm(peer):""};
@@ -346,12 +378,16 @@ h("h1",{role:"status"},link?"Connected":search?"Looking for someone":miss?"No on
 h("small",{style:{color:"var(--mute)"}},link?"Opening your chat…":search?h("span",{className:"wait","aria-hidden":true},h("i"),h("i"),h("i")):miss?"Ask a friend to start searching at the same time.":"Your name and gender stay hidden."),
 !link&&h("button",{className:"go"+(search?" quiet":""),disabled:!ready,onClick:search?stop:start},search?"Cancel":miss?"Try again":"Find a stranger"),
 !link&&h("div",{className:"cards"},chats.length>0&&h("div",{className:"label"},"Messages"),chats.map(id=>{const last=[...arr(me.dm?.[id]),...arr(people[id].dm?.[uid])].filter(m=>m.at>(me.ended?.[id]||0)).sort((a,b)=>a.at-b.at).pop();
-return h("button",{key:id,type:"button",className:"card inbox",onClick:()=>go("dm",id)},face(id),h("span",null,nm(id),h("small",null,last?str(last.t,80):"Say hello")),
+return h("button",{key:id,type:"button",className:"card inbox",onClick:()=>go("dm",id)},face(id,people[id]?.av),h("span",null,nm(id),h("small",null,last?str(last.t,80):"Say hello")),
 last&&h("time",null,new Date(Number(last.at)||0).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})))})));
 if(tab==="friends")body=h("div",{className:"cards"},requests.length>0&&h("div",{className:"label"},"Friend requests"),requests.map(id=>person(id,[chip("Accept",()=>addFriend(id)),chip("Ignore",()=>save({no:[...arr(mine.current.no),id]}))])),
 h("div",{className:"label"},"Your friends"),!friends.length&&card("No friends yet","Meet a stranger and send a request",()=>go("stranger")),friends.map(id=>person(id,[chip("Chat",()=>go("dm",id)),chip("Remove",()=>save({f:arr(mine.current.f).filter(x=>x!==id)}))])));
 const form=draft||{name:prof?.name||"",gender:prof?.gender||""};
-if(tab==="profile")body=h("div",{className:"stack"},h("div",{className:"orb",style:{width:72,height:72}}),h("input",{className:"field",value:form.name,maxLength:30,placeholder:"Your name","aria-label":"Your name",onChange:e=>setDraft({...form,name:e.target.value})}),
+if(tab==="profile")body=h("div",{className:"stack"},h("div",{className:"preview"},face(uid,me.av)),
+h("div",{className:"chips"},STYLES.map(([k,l])=>h("button",{key:k,type:"button",className:"chip","aria-pressed":look(uid,me.av).s===k,disabled:!ready,onClick:()=>save({av:{...look(uid,me.av),s:k}})},l))),
+h("div",{className:"chips"},TINTS.map(([l,x,y],i)=>h("button",{key:l,type:"button",className:"dot","aria-label":l,"aria-pressed":look(uid,me.av).c===i,disabled:!ready,style:{background:"linear-gradient(135deg,"+x+","+y+")"},onClick:()=>save({av:{...look(uid,me.av),c:i}})}))),
+chip(look(uid,me.av).spin?"Motion on":"Motion off",()=>save({av:{...look(uid,me.av),spin:!look(uid,me.av).spin}}),!ready),
+h("small",{className:"label"},"Strangers see this look."),h("input",{className:"field",value:form.name,maxLength:30,placeholder:"Your name","aria-label":"Your name",onChange:e=>setDraft({...form,name:e.target.value})}),
 h("div",{className:"chips"},["Male","Female","Not saying"].map(g=>h("button",{key:g,className:"chip","aria-pressed":form.gender===g,onClick:()=>setDraft({...form,gender:g})},g))),
 chip("Save profile",()=>{const p={name:form.name.trim(),gender:form.gender};(db.current?db.current.doc("data/users/"+uid+"/profile").set(p):Promise.resolve()).then(()=>{setProf(p);setDraft(null);setNote("Profile saved")},()=>setNote("Not saved. Check your access."))},!prof||!draft),
 h("small",{className:"label"},"Shown only to friends."));
@@ -360,14 +396,14 @@ card("Press Enter to send",enter?"Shift + Enter makes a new line":"Use the arrow
 card("Sounds",sound?"On":"Off",()=>{put("lc-sound",!sound);setSound(!sound)},sw(sound)),
 ready&&card(sure?"Tap again to delete":"Delete my messages","Removes only what you wrote",()=>{if(!sure)return setSure(true);save({dm:{}});setSure(false);setNote("Your messages were deleted")}));
 if(tab==="dm")body=[
-!msgs.length&&h("div",{className:"empty",key:"e"},h("div",{className:"orb"}),h("h1",null,"Say hello")),...msgs.map(bubble),gone&&h("small",{key:"gone",role:"status",style:{color:"var(--mute)",alignSelf:"center"}},"The other person left. Tap Next to meet someone else.")];
+!msgs.length&&!gone&&h("div",{className:"empty",key:"e"},h("div",{className:"orb"}),h("h1",null,"Say hello")),...msgs.map(bubble),gone&&h("small",{key:"gone",role:"status",className:"gone"+(msgs.length?"":" alone")},"Stranger left the chat")];
 const item=(k,l)=>h("button",{className:"item"+(tab===k?" on":""),onClick:()=>go(k)},l);
 return h("div",{className:"app"},
 tab==="stranger"&&miss&&h(Miss,{key:"miss",retry:start,close:()=>setMiss(false)}),
 h("aside",{className:"glass"+(open?" open":"")},item("home","Home"),item("stranger","Stranger"),item("friends","Friends"+(requests.length?" ("+requests.length+")":"")),item("profile","Profile"),item("settings","Settings")),
 h("main",{onClick:()=>open&&setOpen(false)},
 h("div",{className:"panel glass"+(glow?" glow":""),onTouchMove:wave,onWheel:wave,onPointerMove:e=>{if(e.buttons)wave()}},
-h("header",null,tab!=="dm"&&btn("Menu","menu",e=>{e.stopPropagation();setOpen(!open)},"☰"),tab==="home"?btn("Home","ring",()=>go("home"),icon("M3 11l9-8 9 8M6 9v11h12V9")):tab==="dm"&&btn("Back","",()=>go(isFriend(peer)?"friends":"stranger"),icon("M15 5l-7 7 7 7")),(tab==="dm"||tab==="stranger")&&face(tab==="dm"?peer:"stranger"),
+h("header",null,tab!=="dm"&&btn("Menu","menu",e=>{e.stopPropagation();setOpen(!open)},"☰"),tab==="home"?btn("Home","ring",()=>go("home"),icon("M3 11l9-8 9 8M6 9v11h12V9")):tab==="dm"&&btn("Back","",()=>go(isFriend(peer)?"friends":"stranger"),icon("M15 5l-7 7 7 7")),(tab==="dm"||tab==="stranger")&&face(tab==="dm"?peer:uid,tab==="dm"?people[peer]?.av:me.av),
 h("div",{className:"who"},titles[tab],h("small",{role:"status"},info)),
 tab==="dm"&&h("details",{className:"more",key:peer},h("summary",{className:"chip","aria-label":"More options"},"⋯"),h("div",{className:"glass",onClick:e=>e.currentTarget.parentNode.open=false},
 !isFriend(peer)&&chip("End chat",()=>leave(false)),!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),
@@ -377,7 +413,7 @@ tab==="dm"&&reply&&h("div",{className:"replying glass"},h("span",null,"Replying 
 tab==="dm"&&ask&&h("div",{className:"pop",onClick:e=>{if(e.target===e.currentTarget)setAsk(false)}},h("div",{className:"glass",role:"alertdialog","aria-modal":true,"aria-label":"Skip this person?"},
 h("h2",null,"Skip this person?"),h("p",null,"This chat will be deleted and we will look for someone new."),
 h("button",{type:"button",className:"go",onClick:()=>leave(true)},"Yes, next"),h("button",{type:"button",className:"later",autoFocus:true,onClick:()=>setAsk(false)},"Stay here"))),
-tab==="dm"&&h("div",{className:"dock"},!isFriend(peer)&&h("button",{type:"button",className:"chip glass next",onClick:()=>setAsk(true)},"Next"),h("form",{className:"glass",onSubmit:e=>{e.preventDefault();send()}},
+tab==="dm"&&h("div",{className:"dock"},!isFriend(peer)&&h("button",{type:"button",className:"chip glass next",onClick:()=>gone?leave(true):setAsk(true)},"Next"),h("form",{className:"glass",onSubmit:e=>{e.preventDefault();send()}},
 h("textarea",{rows:1,value:text,maxLength:2000,placeholder:"Message","aria-label":"Message",onChange:e=>setText(e.target.value),onKeyDown:e=>{if(enter&&e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send()}}}),
 btn("Voice","",mic,icon("M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3")),
 h("button",{className:"ic send","aria-label":"Send",disabled:!ready||!text.trim()},"↑")))));
