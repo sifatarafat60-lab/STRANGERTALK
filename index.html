@@ -154,6 +154,18 @@ header>div:not(.seg){min-width:0}header small{white-space:nowrap;overflow:hidden
 </style></head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(()=>{
+if(!window.firebase)return;
+firebase.initializeApp({apiKey:"AIzaSyBju1HSeMGAx7_PeLoyE1ZXhXHHMTsGiHw",authDomain:"strangerchatting-b5093.firebaseapp.com",projectId:"strangerchatting-b5093",storageBucket:"strangerchatting-b5093.firebasestorage.app",messagingSenderId:"1000217042652",appId:"1:1000217042652:web:31114cf492bc5962485e19"});
+const auth=firebase.auth(),db=firebase.firestore();
+const signIn=new Promise((ok,no)=>{const off=auth.onAuthStateChanged(u=>{off();u?ok(u.uid):auth.signInAnonymously().then(c=>ok(c.user.uid),no)},no)});
+window.claude={use:async k=>{const id=await signIn;return k==="db"?db:{id:async()=>id}}};
+})();
+</script>
 <script>
 const {useState,useEffect,useRef}=React,h=React.createElement;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
