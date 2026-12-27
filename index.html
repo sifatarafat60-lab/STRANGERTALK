@@ -218,7 +218,18 @@ if(!window.firebase)return;
 firebase.initializeApp({apiKey:"AIzaSyBju1HSeMGAx7_PeLoyE1ZXhXHHMTsGiHw",authDomain:"strangerchatting-b5093.firebaseapp.com",projectId:"strangerchatting-b5093",storageBucket:"strangerchatting-b5093.firebasestorage.app",messagingSenderId:"1000217042652",appId:"1:1000217042652:web:31114cf492bc5962485e19"});
 const auth=firebase.auth(),db=firebase.firestore();
 const signIn=new Promise((ok,no)=>{const off=auth.onAuthStateChanged(u=>{off();u?ok(u.uid):auth.signInAnonymously().then(c=>ok(c.user.uid),no)},no)});
-window.claude={use:async k=>{const id=await signIn;return k==="db"?db:{id:async()=>id}}};
+const priv=id=>{const sent={},got={};let pub,mine,inb,cb;
+const emit=()=>{if(!pub||!mine||!inb)return;const all={};pub.docs.forEach(d=>{const {dm,cards,...rest}=d.data();all[d.id]={...rest,dm:{},cards:{}}});
+[...mine.docs,...inb.docs].forEach(d=>{const x=d.data(),o=all[x.from];if(!o)return;o.dm[x.to]=x.dm;if(x.card)o.cards[x.to]=x.card});
+cb({metadata:{fromCache:pub.metadata.fromCache||mine.metadata.fromCache},docs:Object.keys(all).map(k=>({id:k,data:()=>all[k]}))})};
+return {doc:p=>p!=="chat/"+id?db.doc(p):{set:v=>{const {dm={},cards={},...rest}=v,b=db.batch(),next={};b.set(db.doc(p),rest);
+new Set([...Object.keys(dm),...Object.keys(cards)]).forEach(to=>{const x={from:id,to,dm:dm[to]||[],card:cards[to]||null};next[to]=JSON.stringify(x);if(sent[to]!==next[to])b.set(db.doc("dms/"+id+"_"+to),x)});
+Object.keys(sent).forEach(to=>{if(!next[to]){b.delete(db.doc("dms/"+id+"_"+to));delete sent[to]}});Object.assign(sent,next);return b.commit()}},
+collection:()=>({onSnapshot:(f,err)=>{cb=f;const offs=[db.collection("chat").onSnapshot(q=>{pub=q;emit()},err),
+db.collection("dms").where("from","==",id).onSnapshot(q=>{mine=q;q.docs.forEach(d=>{const x=d.data();sent[x.to]=JSON.stringify({from:x.from,to:x.to,dm:x.dm,card:x.card})});emit()},err),
+db.collection("dms").where("to","==",id).onSnapshot(q=>{inb=q;emit()},err)];return()=>offs.forEach(o=>o())}})}};
+window.report=async(peer,msgs)=>db.collection("reports").add({by:await signIn,about:peer,msgs,at:Date.now()});
+let api;window.claude={use:async k=>{const id=await signIn;return k==="db"?api=api||priv(id):{id:async()=>id}}};
 })();
 </script>
 <script>
@@ -297,7 +308,7 @@ function look(id,av){let n=0;for(const c of String(id))n=(n*31+c.charCodeAt(0))>
 return {s:STYLES.some(x=>x[0]===av?.s)?av.s:STYLES[n%3][0],c:TINTS[av?.c]?av.c:(n>>>3)%4,spin:av?.spin!==false}}
 function face(id,av){const v=look(id,av);return h("span",{className:"av pf "+v.s+(v.spin?"":" still"),"aria-hidden":true,style:{"--c1":TINTS[v.c][1],"--c2":TINTS[v.c][2]}},h("i"),h("b"),h("b"))}
 function App(){
-const [sound,setSound]=useState(get("lc-sound",true)),heard=useRef(null),[ask,setAsk]=useState(false),skipped=useRef(new Set());
+const [sound,setSound]=useState(get("lc-sound",true)),heard=useRef(null),sent=useRef([]),[ask,setAsk]=useState(false),skipped=useRef(new Set());
 const [tab,setTab]=useState("home"),[peer,setPeer]=useState(""),[mode,setMode]=useState(get("lc-mode","dark")),[enter,setEnter]=useState(get("lc-enter",true)),
 [people,setPeople]=useState({}),[mineState,setMine]=useState({}),[uid,setUid]=useState("me"),[status,setStatus]=useState("load"),[prof,setProf]=useState(null),[draft,setDraft]=useState(null),
 [text,setText]=useState(""),[note,setNote]=useState(""),[glow,setGlow]=useState(false),[open,setOpen]=useState(false),[sel,setSel]=useState(null),[reply,setReply]=useState(""),[sure,setSure]=useState(false),[search,setSearch]=useState(0),[link,setLink]=useState(""),[miss,setMiss]=useState(false);
@@ -355,7 +366,10 @@ const line=(m,from)=>({from,t:str(m&&m.t,2000),at:Number(m&&m.at)||0,r:str(m&&m.
 const msgs=peer?[...arr(me.dm?.[peer]).map(m=>line(m,uid)),...arr(people[peer]?.dm?.[uid]).map(m=>line(m,peer))].filter(m=>m.at>(me.ended?.[peer]||0)).sort((a,b)=>a.at-b.at):[];
 useEffect(()=>{const el=log.current;if(el)el.scrollTop=tab==="dm"?el.scrollHeight:0},[tab,peer,msgs.length,msgs[msgs.length-1]?.at]);
 function wave(){setGlow(true);clearTimeout(timer.current);timer.current=setTimeout(()=>setGlow(false),700)}
-function send(){const t=text.trim();if(!t||!ready||!peer||blocked.includes(peer))return;if(hasLeft(peer)&&!isFriend(peer))return setNote("The other person left");
+function send(){const t=text.trim();if(!t||!ready||!peer||blocked.includes(peer))return;
+if(!isFriend(peer)&&/(https?:|www\.|\b[\w-]+\.(com|net|org|xyz|ly|me|io)\b)/i.test(t))return setNote("Links are not allowed with strangers");
+if(/\b(fuck\w*|bitch\w*|asshole|slut|whore)\b/i.test(t))return setNote("Please keep it respectful");
+const now=Date.now();sent.current=sent.current.filter(x=>now-x<5000);if(sent.current.length>=5)return setNote("Slow down a little");sent.current.push(now);if(hasLeft(peer)&&!isFriend(peer))return setNote("The other person left");
 save({dm:{...mine.current.dm,[peer]:[...arr(mine.current.dm?.[peer]),{t,at:Date.now(),...(reply?{r:reply}:{})}].slice(-50)}});setText("");setReply("");sfx("send")}
 function addFriend(id){save({f:[...new Set([...arr(mine.current.f),id])]});setNote(addedMe(id)?"You are now friends":"Friend request sent")}
 function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition,fail=()=>setNote("Voice does not work here");if(!R)return fail();try{const r=new R();r.lang="bn-BD";r.onresult=e=>setText(v=>(v?v+" ":"")+e.results[0][0].transcript);r.onerror=fail;r.start()}catch(e){fail()}}
@@ -396,7 +410,7 @@ card("Press Enter to send",enter?"Shift + Enter makes a new line":"Use the arrow
 card("Sounds",sound?"On":"Off",()=>{put("lc-sound",!sound);setSound(!sound)},sw(sound)),
 ready&&card(sure?"Tap again to delete":"Delete my messages","Removes only what you wrote",()=>{if(!sure)return setSure(true);save({dm:{}});setSure(false);setNote("Your messages were deleted")}));
 if(tab==="dm")body=[
-!msgs.length&&!gone&&h("div",{className:"empty",key:"e"},h("div",{className:"orb"}),h("h1",null,"Say hello")),...msgs.map(bubble),gone&&h("small",{key:"gone",role:"status",className:"gone"+(msgs.length?"":" alone")},"Stranger left the chat")];
+!msgs.length&&!gone&&h("div",{className:"empty",key:"e"},h("div",{className:"orb"}),h("h1",null,"Say hello"),h("div",{className:"chips"},["How was your day?","What music do you like?","Tea or coffee?"].map(q=>h("button",{key:q,type:"button",className:"chip",onClick:()=>setText(q)},q)))),...msgs.map(bubble),gone&&h("small",{key:"gone",role:"status",className:"gone"+(msgs.length?"":" alone")},"Stranger left the chat")];
 const item=(k,l)=>h("button",{className:"item"+(tab===k?" on":""),onClick:()=>go(k)},l);
 return h("div",{className:"app"},
 tab==="stranger"&&miss&&h(Miss,{key:"miss",retry:start,close:()=>setMiss(false)}),
@@ -407,6 +421,7 @@ h("header",null,tab!=="dm"&&btn("Menu","menu",e=>{e.stopPropagation();setOpen(!o
 h("div",{className:"who"},titles[tab],h("small",{role:"status"},info)),
 tab==="dm"&&h("details",{className:"more",key:peer},h("summary",{className:"chip","aria-label":"More options"},"⋯"),h("div",{className:"glass",onClick:e=>e.currentTarget.parentNode.open=false},
 !isFriend(peer)&&chip("End chat",()=>leave(false)),!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),
+!isFriend(peer)&&chip("Report",()=>{Promise.resolve(window.report?.(peer,msgs.slice(-20).map(m=>({from:m.from,t:m.t})))).then(()=>{save({block:[...arr(mine.current.block),peer]});go("stranger");setNote("Reported and blocked")},()=>setNote("Could not send the report"))}),
 chip("Block",()=>{save({block:[...arr(mine.current.block),peer],f:arr(mine.current.f).filter(x=>x!==peer)});go("stranger");setNote("Blocked")})))),
 h("div",{id:"log",ref:log,onScroll:wave},h("div",{className:"col",key:tab+peer},body))),
 tab==="dm"&&reply&&h("div",{className:"replying glass"},h("span",null,"Replying to: "+reply),btn("Cancel reply","",()=>setReply(""),"×")),
@@ -419,4 +434,8 @@ btn("Voice","",mic,icon("M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0
 h("button",{className:"ic send","aria-label":"Send",disabled:!ready||!text.trim()},"↑")))));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script><script>
+try{if(!localStorage.getItem("lc-18")){const d=document.createElement("div");d.className="pop";d.style.zIndex=99;
+d.innerHTML='<div class="glass" role="alertdialog" aria-label="Before you start"><h2>Before you start</h2><p>You must be 18 or older. Be kind, do not share personal details, and report anyone who makes you uncomfortable.</p><button class="go">I am 18+ and agree</button></div>';
+d.querySelector("button").onclick=()=>{localStorage.setItem("lc-18","1");d.remove()};document.body.append(d)}}catch(e){}
 </script></body></html>
