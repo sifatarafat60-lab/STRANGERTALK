@@ -173,6 +173,11 @@ background:conic-gradient(from 0deg,transparent,#7aa2ff 18%,#fff 26%,transparent
 -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:orbspin 4s linear infinite}
 @keyframes orbspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.orbav::before{animation:none}}
+header{align-items:center}header .who{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.25;gap:2px;text-align:left}
+header .who small{display:block;margin:0;font-size:12px}header .who small:empty{display:none}
+.dock{align-items:center}.dock form{flex:1}.dock .next{height:48px;padding:0 20px;border-radius:24px}
+.panel>header{padding:14px 16px;min-height:66px;gap:12px}
+.row:not(.me) .av{margin:0;align-self:flex-end}.row .orbav::before{display:none}
 </style></head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -334,12 +339,11 @@ const active=1+Object.keys(people).filter(id=>id!==uid&&Math.abs(Date.now()-(peo
 const titles={home:"Home",stranger:"Stranger",friends:"Friends",profile:"Profile",settings:"Settings",dm:peer?nm(peer):""};
 const info=note||{load:"Connecting…",slow:"Still connecting…",error:"Could not connect. Reopen the page.",local:"Offline. Check your internet and reload.",on:tab==="dm"&&isFriend(peer)?sex(peer)||"Friend":tab==="dm"||tab==="stranger"?active+" active now":""}[status];
 let body;
-if(tab==="home")body=h("div",{className:"empty"},h("div",{className:"orb ring"}),h("h1",null,prof?.name?"Welcome, "+prof.name:"Welcome"),h("small",{style:{color:"var(--mute)"}},"Open the menu to move around."),
-h("div",{className:"cards"},card("Meet a stranger","Anonymous until you both become friends",()=>go("stranger")),card("Friends",requests.length?requests.length+" new request(s)":friends.length+" friend(s)",()=>go("friends")),card("Your profile","Only friends can see it",()=>go("profile"))));
+if(tab==="home")body=h("div",{className:"empty"},h("div",{className:"orb ring"}),h("h1",null,prof?.name?"Welcome, "+prof.name:"Welcome"),h("div",{className:"cards"},card("Meet a stranger","Anonymous until you both become friends",()=>go("stranger")),card("Friends",requests.length?requests.length+" new request(s)":friends.length+(friends.length===1?" friend":" friends"),()=>go("friends")),card("Your profile","Only friends can see it",()=>go("profile"))));
 if(tab==="stranger")body=h("div",{className:"empty hunt"},
 h(Globe,{mode:search?"search":link?"link":miss?"miss":"idle",label:search?"Cancel search":"Find a stranger",onTap:()=>{if(!link&&ready)search?stop():start()}}),
 h("h1",{role:"status"},link?"Connected":search?"Looking for someone":miss?"No one is around yet":"Meet a stranger"),
-h("small",{style:{color:"var(--mute)"}},link?"Opening your chat…":search?h("span",{className:"wait","aria-hidden":true},h("i"),h("i"),h("i")):miss?"Ask a friend to start searching at the same time.":"Tap the orb or the button. Your name and gender stay hidden."),
+h("small",{style:{color:"var(--mute)"}},link?"Opening your chat…":search?h("span",{className:"wait","aria-hidden":true},h("i"),h("i"),h("i")):miss?"Ask a friend to start searching at the same time.":"Your name and gender stay hidden."),
 !link&&h("button",{className:"go"+(search?" quiet":""),disabled:!ready,onClick:search?stop:start},search?"Cancel":miss?"Try again":"Find a stranger"),
 !link&&h("div",{className:"cards"},chats.length>0&&h("div",{className:"label"},"Messages"),chats.map(id=>{const last=[...arr(me.dm?.[id]),...arr(people[id].dm?.[uid])].filter(m=>m.at>(me.ended?.[id]||0)).sort((a,b)=>a.at-b.at).pop();
 return h("button",{key:id,type:"button",className:"card inbox",onClick:()=>go("dm",id)},face(id),h("span",null,nm(id),h("small",null,last?str(last.t,80):"Say hello")),
@@ -363,7 +367,7 @@ tab==="stranger"&&miss&&h(Miss,{key:"miss",retry:start,close:()=>setMiss(false)}
 h("aside",{className:"glass"+(open?" open":"")},item("home","Home"),item("stranger","Stranger"),item("friends","Friends"+(requests.length?" ("+requests.length+")":"")),item("profile","Profile"),item("settings","Settings")),
 h("main",{onClick:()=>open&&setOpen(false)},
 h("div",{className:"panel glass"+(glow?" glow":""),onTouchMove:wave,onWheel:wave,onPointerMove:e=>{if(e.buttons)wave()}},
-h("header",null,btn("Menu","menu",e=>{e.stopPropagation();setOpen(!open)},"☰"),tab==="home"?btn("Home","ring",()=>go("home"),icon("M3 11l9-8 9 8M6 9v11h12V9")):tab==="dm"&&btn("Back","",()=>go(isFriend(peer)?"friends":"stranger"),icon("M15 5l-7 7 7 7")),(tab==="dm"||tab==="stranger")&&face(tab==="dm"?peer:"stranger"),
+h("header",null,tab!=="dm"&&btn("Menu","menu",e=>{e.stopPropagation();setOpen(!open)},"☰"),tab==="home"?btn("Home","ring",()=>go("home"),icon("M3 11l9-8 9 8M6 9v11h12V9")):tab==="dm"&&btn("Back","",()=>go(isFriend(peer)?"friends":"stranger"),icon("M15 5l-7 7 7 7")),(tab==="dm"||tab==="stranger")&&face(tab==="dm"?peer:"stranger"),
 h("div",{className:"who"},titles[tab],h("small",{role:"status"},info)),
 tab==="dm"&&h("details",{className:"more",key:peer},h("summary",{className:"chip","aria-label":"More options"},"⋯"),h("div",{className:"glass",onClick:e=>e.currentTarget.parentNode.open=false},
 !isFriend(peer)&&chip("End chat",()=>leave(false)),!isFriend(peer)&&chip(added(peer)?"Requested":addedMe(peer)?"Accept friend":"Add friend",()=>addFriend(peer),added(peer)),
@@ -376,8 +380,7 @@ h("button",{type:"button",className:"go",onClick:()=>leave(true)},"Yes, next"),h
 tab==="dm"&&h("div",{className:"dock"},!isFriend(peer)&&h("button",{type:"button",className:"chip glass next",onClick:()=>setAsk(true)},"Next"),h("form",{className:"glass",onSubmit:e=>{e.preventDefault();send()}},
 h("textarea",{rows:1,value:text,maxLength:2000,placeholder:"Message","aria-label":"Message",onChange:e=>setText(e.target.value),onKeyDown:e=>{if(enter&&e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send()}}}),
 btn("Voice","",mic,icon("M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3")),
-h("button",{className:"ic send","aria-label":"Send",disabled:!ready||!text.trim()},"↑")),
-btn("Clear input","close glass",()=>setText(""),icon("M6 6l12 12M18 6L6 18")))));
+h("button",{className:"ic send","aria-label":"Send",disabled:!ready||!text.trim()},"↑")))));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(h(App));
 </script></body></html>
